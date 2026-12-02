@@ -1,0 +1,50 @@
+.tools-header {
+  margin-bottom: clamp(2.25rem, 4vw, 3.25rem);
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tool-chip {
+  display: flex;
+  align-items: center;
+  padding: 1.25rem 1.45rem;
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
+  transition:
+    border-color 0.25s var(--ease-out),
+    transform 0.25s var(--ease-out);
+}
+
+.tool-chip:hover {
+  border-color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.tool-name {
+  font-family: var(--font-sans);
+  font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  .tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tool-chip {
+    padding: 1rem 1.1rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .tools-grid {
+    grid-template-columns: 1fr;
+  }
+}

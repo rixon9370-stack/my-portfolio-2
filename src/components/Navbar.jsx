@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react'
+import './Navbar.css'
+
+const NAV_LINKS = [
+  { label: 'Work', href: '#work' },
+  { label: 'Brands', href: '#brands' },
+  { label: 'About', href: '#about' },
+  { label: 'Tools', href: '#tools' },
+  { label: 'Process', href: '#process' },
+  { label: 'Contact', href: '#contact' },
+]
+
+export default function Navbar() {
+  const [scrolled, setScrolled] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const toggleRef = useRef(null)
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 36)
+    }
+
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return undefined
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        toggleRef.current?.focus()
+      }
+    }
+
+    const onResize = () => {
+      if (window.innerWidth > 900) {
+        setMenuOpen(false)
+      }
+    }
+
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('resize', onResize)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [menuOpen])
+
+  const handleLinkClick = () => {
+    setMenuOpen(false)
+  }
+
+  return (
+    <header className={`navbar ${scrolled || menuOpen ? 'navbar--solid' : ''}`}>
+      <div className="container navbar-inner">
+        <div className="navbar-left">
+          <button
+            ref={toggleRef}
+            type="button"
+            className={`navbar-toggle ${menuOpen ? 'is-open' : ''}`}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            <span className="navbar-toggle-bar" aria-hidden="true" />
+            <span className="navbar-toggle-bar" aria-hidden="true" />
+            <span className="navbar-toggle-bar" aria-hidden="true" />
+          </button>
+
+          <nav className="navbar-links" aria-label="Primary navigation">
+            {NAV_LINKS.map((link) => (
+              <a key={link.href} href={link.href} className="navbar-link">
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        <a href="#contact" className="navbar-cta" onClick={handleLinkClick}>
+          START A PROJECT
+        </a>
+      </div>
+
+      <nav
+        id="mobile-menu"
+        className={`navbar-mobile ${menuOpen ? 'is-open' : ''}`}
+        aria-label="Mobile navigation"
+        hidden={!menuOpen}
+      >
+        <div className="container navbar-mobile-inner">
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="navbar-mobile-link"
+              onClick={handleLinkClick}
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+    </header>
+  )
+}

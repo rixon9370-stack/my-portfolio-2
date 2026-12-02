@@ -1,0 +1,89 @@
+.portrait-scroller {
+  margin-top: 1.5rem;
+}
+
+.portrait-scroller-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.portrait-arrow {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background-color: transparent;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.portrait-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+.portrait-arrow:hover:not(:disabled) {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #0a0a0a;
+}
+
+.portrait-arrow:disabled {
+  opacity: 0.28;
+  border-color: rgba(255, 255, 255, 0.25);
+  cursor: default;
+}
+
+.portrait-track {
+  --track-gap: 1.25rem;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--track-gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.portrait-track::-webkit-scrollbar {
+  display: none;
+}
+
+.portrait-track > .video-card {
+  flex: 0 0 calc((100% - 3 * var(--track-gap)) / 4);
+  scroll-snap-align: start;
+}
+
+@media (max-width: 1023px) {
+  .portrait-track {
+    --track-gap: 1rem;
+  }
+
+  .portrait-track > .video-card {
+    flex: 0 0 calc((100% - 2 * var(--track-gap)) / 3);
+  }
+}
+
+@media (max-width: 639px) {
+  .portrait-track {
+    --track-gap: 0.875rem;
+    scroll-padding-inline: var(--gutter);
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+
+  .portrait-track > .video-card {
+    flex: 0 0 62%;
+  }
+}
