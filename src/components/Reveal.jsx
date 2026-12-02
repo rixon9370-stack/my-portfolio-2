@@ -12,6 +12,7 @@ export default function Reveal({
   as = 'div',
   className = '',
   delay = 0,
+  style,
   children,
 }) {
   const ref = useRef(null)
@@ -50,12 +51,13 @@ export default function Reveal({
     .filter(Boolean)
     .join(' ')
 
+  const mergedStyle =
+    delay > 0 && !visible
+      ? { ...style, transitionDelay: `${delay}ms` }
+      : style
+
   return (
-    <Tag
-      ref={ref}
-      className={classes}
-      style={delay > 0 && !visible ? { transitionDelay: `${delay}ms` } : undefined}
-    >
+    <Tag ref={ref} className={classes} style={mergedStyle}>
       {children}
     </Tag>
   )

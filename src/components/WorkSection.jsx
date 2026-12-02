@@ -1,6 +1,5 @@
 import { TIERS } from '../data/tiers'
 import { VIDEOS } from '../data/videos'
-import RatePanel from './RatePanel'
 import Reveal from './Reveal'
 import YouTubeCard from './YouTubeCard'
 import './WorkSection.css'
@@ -24,14 +23,13 @@ function TierSection({ tier }) {
         <p className="work-tier-desc">{tier.description}</p>
       </Reveal>
 
-      <RatePanel tier={tier} />
-
       {featuredVideo && (
         <div className="video-featured">
           <YouTubeCard
             id={featuredVideo.id}
             orientation="landscape"
             crop={featuredVideo.crop}
+            zoom={featuredVideo.zoom}
             featured={true}
             eager={tier.key === 'cinematic'}
           />
@@ -46,6 +44,7 @@ function TierSection({ tier }) {
               id={video.id}
               orientation="landscape"
               crop={video.crop}
+              zoom={video.zoom}
               delay={(index % 2) * 55}
             />
           ))}
@@ -60,6 +59,7 @@ function TierSection({ tier }) {
               id={video.id}
               orientation="portrait"
               crop={video.crop}
+              zoom={video.zoom}
               delay={(index % 4) * 45}
             />
           ))}

@@ -7,6 +7,7 @@
  * - tier: 'cinematic' | 'premium' | 'standard'
  * - orientation: 'landscape' | 'portrait'
  * - crop: boolean (true crops a 9:16 vertical center from a 16:9 upload)
+ * - zoom?: number (optional scale factor, default 1, to crop baked-in letterbox bars)
  */
 
 export const VIDEOS = [
@@ -16,7 +17,7 @@ export const VIDEOS = [
   { id: '-rEQePOjpgE', tier: 'cinematic', orientation: 'landscape', crop: false },
   { id: 'On822tVcMEc', tier: 'cinematic', orientation: 'landscape', crop: false },
   { id: 'uR42AzqZaws', tier: 'cinematic', orientation: 'landscape', crop: false },
-  { id: 'UgW39yqrxyo', tier: 'cinematic', orientation: 'landscape', crop: false },
+  { id: 'UgW39yqrxyo', tier: 'cinematic', orientation: 'landscape', crop: false, zoom: 1.19 },
   { id: 'hOiLGPXxrWc', tier: 'cinematic', orientation: 'landscape', crop: false },
 
   // PREMIUM, landscape (crop false)

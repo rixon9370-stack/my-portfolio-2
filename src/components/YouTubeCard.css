@@ -83,6 +83,17 @@
   transform: translateX(-50%) scale(1.02);
 }
 
+/* Scale out baked letterbox bars on 16:9 videos (e.g. zoom: 1.19) */
+.video-card--zoom .video-thumb,
+.video-card--zoom .video-iframe {
+  transform: scale(var(--video-zoom, 1));
+  transform-origin: 50% 14%;
+}
+
+.video-card--zoom:hover .video-thumb {
+  transform: scale(calc(var(--video-zoom, 1) * 1.02));
+}
+
 .video-scrim {
   position: absolute;
   inset: 0;

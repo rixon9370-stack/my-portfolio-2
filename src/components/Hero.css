@@ -6,7 +6,7 @@
   flex-direction: column;
   justify-content: flex-end;
   padding-top: calc(var(--nav-height) + 2rem);
-  padding-bottom: clamp(2rem, 6.5vh, 4.25rem);
+  padding-bottom: clamp(2.5rem, 7vh, 4.5rem);
   background-color: var(--bg);
   overflow: hidden;
 }
@@ -39,18 +39,16 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: clamp(1.6rem, 3.8vh, 3rem);
-}
-
-.hero-headline-wrap {
-  width: 100%;
+  align-items: flex-start;
+  gap: 24px;
 }
 
 .hero-title {
   margin: 0;
+  width: 100%;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(3.2rem, 10.2vw, 12.25rem);
+  font-size: clamp(3.2rem, calc((100vw - 80px) / 8.45), 12.7rem);
   line-height: 0.9;
   letter-spacing: -0.01em;
   text-transform: uppercase;
@@ -62,82 +60,19 @@
   display: inline;
 }
 
-.hero-bottom {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem 2rem;
-}
-
 .hero-subtitle {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 500;
-  font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
   line-height: 1.25;
   letter-spacing: -0.02em;
   color: #ffffff;
 }
 
-.hero-feature-card {
-  flex-shrink: 0;
-  width: clamp(275px, 24vw, 355px);
-  padding: 1.15rem 1.35rem;
-  border-radius: var(--radius);
-  background-color: #ffffff;
-  color: #0a0a0a;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.45rem;
-}
-
-.hero-feature-kicker {
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #555555;
-}
-
-.hero-feature-title {
-  margin: 0;
-  font-family: var(--font-condensed);
-  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #0a0a0a;
-}
-
-.hero-feature-link {
-  margin-top: 0.35rem;
-  font-family: var(--font-condensed);
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #0a0a0a;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1.5px;
-  transition: opacity 0.2s ease;
-}
-
-.hero-feature-link:hover {
-  opacity: 0.65;
-}
-
 @media (max-width: 767px) {
-  .hero-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .hero-feature-card {
-    width: 100%;
+  .hero-title {
+    font-size: clamp(3.2rem, calc((100vw - 40px) / 8.45), 6rem);
   }
 }
 

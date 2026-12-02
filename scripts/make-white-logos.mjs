@@ -22,7 +22,7 @@ async function convertLogo(filename) {
     const b = data[i + 2]
     const srcAlpha = data[i + 3]
 
-    // Skip near-empty background pixels from original PNG alpha
+    // Preserve empty transparent margin from the source PNG
     if (srcAlpha <= 8) {
       out[i] = 255
       out[i + 1] = 255
@@ -31,21 +31,8 @@ async function convertLogo(filename) {
       continue
     }
 
-    const lumAlpha = 255 - Math.min(r, g, b)
-    if (lumAlpha <= 8) {
-      out[i] = 255
-      out[i + 1] = 255
-      out[i + 2] = 255
-      out[i + 3] = 0
-      continue
-    }
-
-    // Boost slightly so thin strokes and lighter brand colors stay crisp white
-    const boosted = Math.min(
-      255,
-      Math.round(Math.pow(lumAlpha / 255, 0.78) * 255 * 1.15),
-    )
-    const outAlpha = Math.round((boosted * srcAlpha) / 255)
+    const rawAlpha = Math.min(255, Math.round((255 - Math.min(r, g, b)) * 1.35))
+    const outAlpha = Math.round((rawAlpha * srcAlpha) / 255)
 
     out[i] = 255
     out[i + 1] = 255
@@ -53,7 +40,6 @@ async function convertLogo(filename) {
     out[i + 3] = outAlpha
   }
 
-  // Trim empty transparent space around the logo, leaving a clean 4px safety margin
   const trimmed = await sharp(out, {
     raw: {
       width: info.width,

@@ -6,6 +6,7 @@ export default function YouTubeCard({
   id,
   orientation = 'landscape',
   crop = false,
+  zoom = 1,
   featured = false,
   eager = false,
   delay = 0,
@@ -14,6 +15,7 @@ export default function YouTubeCard({
   const [thumbVariant, setThumbVariant] = useState('maxresdefault')
 
   const isPortrait = orientation === 'portrait'
+  const hasZoom = !crop && zoom > 1
   const thumbUrl = `https://i.ytimg.com/vi/${id}/${thumbVariant}.jpg`
   const embedUrl = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1`
 
@@ -34,13 +36,19 @@ export default function YouTubeCard({
     'video-card',
     isPortrait ? 'video-card--portrait' : 'video-card--landscape',
     crop ? 'video-card--crop' : '',
+    hasZoom ? 'video-card--zoom' : '',
     featured ? 'video-card--featured' : '',
   ]
     .filter(Boolean)
     .join(' ')
 
   return (
-    <Reveal as="div" className={cardClasses} delay={delay}>
+    <Reveal
+      as="div"
+      className={cardClasses}
+      delay={delay}
+      style={hasZoom ? { '--video-zoom': zoom } : undefined}
+    >
       {import.meta.env.DEV && (
         <span className="video-dev-id" aria-hidden="true">
           {id}

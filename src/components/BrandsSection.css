@@ -1,7 +1,8 @@
 .brands-section {
   background-color: var(--bg);
   border-top: 1px solid var(--hairline);
-  padding-block: clamp(48px, 5vw, 68px);
+  padding-top: 72px;
+  padding-bottom: clamp(48px, 5vw, 68px);
 }
 
 .brands-header {
@@ -29,7 +30,7 @@
 }
 
 .brand-cell {
-  height: 120px;
+  height: 160px;
   padding: 1rem;
   background-color: var(--bg);
   display: flex;
@@ -38,16 +39,11 @@
 }
 
 .brand-logo {
-  max-height: 48px;
+  max-height: 64px;
   max-width: 82%;
   width: auto;
   height: auto;
   object-fit: contain;
-  opacity: 0.7;
-  transition: opacity 0.25s ease;
-}
-
-.brand-cell:hover .brand-logo {
   opacity: 1;
 }
 
@@ -57,13 +53,13 @@
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .brand-cell {
-    height: 100px;
+    height: 96px;
     padding: 0.75rem;
   }
 
   .brand-logo {
-    max-height: 40px;
+    max-height: 44px;
   }
 }
