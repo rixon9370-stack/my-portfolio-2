@@ -5,6 +5,7 @@ import './YouTubeCard.css'
 export default function YouTubeCard({
   id,
   orientation = 'landscape',
+  crop = false,
   featured = false,
   eager = false,
   delay = 0,
@@ -14,24 +15,25 @@ export default function YouTubeCard({
 
   const isPortrait = orientation === 'portrait'
   const thumbUrl = `https://i.ytimg.com/vi/${id}/${thumbVariant}.jpg`
-  const embedUrl = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`
+  const embedUrl = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1`
 
-  const fallbackToHq = () => {
-    if (thumbVariant !== 'hqdefault') {
-      setThumbVariant('hqdefault')
+  const fallbackToMq = () => {
+    if (thumbVariant !== 'mqdefault') {
+      setThumbVariant('mqdefault')
     }
   }
 
   const handleImageLoad = (event) => {
     // YouTube returns a 120x90 gray placeholder when maxresdefault is missing
     if (thumbVariant === 'maxresdefault' && event.currentTarget.naturalWidth <= 120) {
-      setThumbVariant('hqdefault')
+      setThumbVariant('mqdefault')
     }
   }
 
   const cardClasses = [
     'video-card',
     isPortrait ? 'video-card--portrait' : 'video-card--landscape',
+    crop ? 'video-card--crop' : '',
     featured ? 'video-card--featured' : '',
   ]
     .filter(Boolean)
@@ -66,7 +68,7 @@ export default function YouTubeCard({
             alt=""
             loading={eager ? 'eager' : 'lazy'}
             decoding="async"
-            onError={fallbackToHq}
+            onError={fallbackToMq}
             onLoad={handleImageLoad}
           />
           <span className="video-scrim" aria-hidden="true" />

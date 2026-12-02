@@ -1,31 +1,20 @@
-import { useState } from 'react'
 import { TIERS } from '../data/tiers'
-import { VIDEOS, portraitOverrides } from '../data/videos'
-import PortraitScroller from './PortraitScroller'
+import { VIDEOS } from '../data/videos'
 import RatePanel from './RatePanel'
 import Reveal from './Reveal'
 import YouTubeCard from './YouTubeCard'
 import './WorkSection.css'
 
-const INITIAL_LANDSCAPE_COUNT = 4
-
 function TierSection({ tier }) {
-  const [expanded, setExpanded] = useState(false)
-
   const tierVideos = VIDEOS.filter((video) => video.tier === tier.key)
-  const isPortraitVideo = (video) =>
-    video.isShort ||
-    video.orientation === 'portrait' ||
-    portraitOverrides.includes(video.id)
-
-  const landscapeVideos = tierVideos.filter((video) => !isPortraitVideo(video))
-  const portraitVideos = tierVideos.filter(isPortraitVideo)
+  const landscapeVideos = tierVideos.filter(
+    (video) => video.orientation === 'landscape',
+  )
+  const portraitVideos = tierVideos.filter(
+    (video) => video.orientation === 'portrait',
+  )
 
   const [featuredVideo, ...remainingLandscape] = landscapeVideos
-  const visibleLandscape = expanded
-    ? remainingLandscape
-    : remainingLandscape.slice(0, INITIAL_LANDSCAPE_COUNT)
-  const hiddenCount = remainingLandscape.length - INITIAL_LANDSCAPE_COUNT
 
   return (
     <div className="work-tier">
@@ -42,41 +31,39 @@ function TierSection({ tier }) {
           <YouTubeCard
             id={featuredVideo.id}
             orientation="landscape"
+            crop={featuredVideo.crop}
             featured={true}
             eager={tier.key === 'cinematic'}
           />
         </div>
       )}
 
-      {portraitVideos.length > 0 && (
-        <PortraitScroller videos={portraitVideos} tierName={tier.name} />
+      {remainingLandscape.length > 0 && (
+        <div className="video-grid video-grid--landscape">
+          {remainingLandscape.map((video, index) => (
+            <YouTubeCard
+              key={video.id}
+              id={video.id}
+              orientation="landscape"
+              crop={video.crop}
+              delay={(index % 2) * 55}
+            />
+          ))}
+        </div>
       )}
 
-      {visibleLandscape.length > 0 && (
-        <>
-          <div className="video-grid video-grid--landscape">
-            {visibleLandscape.map((video, index) => (
-              <YouTubeCard
-                key={video.id}
-                id={video.id}
-                orientation="landscape"
-                delay={(index % 2) * 55}
-              />
-            ))}
-          </div>
-
-          {!expanded && hiddenCount > 0 && (
-            <div className="work-show-more-wrap">
-              <button
-                type="button"
-                className="work-show-more-btn"
-                onClick={() => setExpanded(true)}
-              >
-                Show more ({hiddenCount})
-              </button>
-            </div>
-          )}
-        </>
+      {portraitVideos.length > 0 && (
+        <div className="video-grid video-grid--portrait">
+          {portraitVideos.map((video, index) => (
+            <YouTubeCard
+              key={video.id}
+              id={video.id}
+              orientation="portrait"
+              crop={video.crop}
+              delay={(index % 4) * 45}
+            />
+          ))}
+        </div>
       )}
     </div>
   )

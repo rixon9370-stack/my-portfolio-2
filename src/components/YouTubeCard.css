@@ -52,6 +52,7 @@
   padding: 0;
   border: 0;
   background: transparent;
+  overflow: hidden;
   cursor: pointer;
 }
 
@@ -64,6 +65,22 @@
 
 .video-card:hover .video-thumb {
   transform: scale(1.02);
+}
+
+/* Center-crop 16:9 frame into 9:16 box without black bars or blurred side pillars */
+.video-card--crop .video-thumb,
+.video-card--crop .video-iframe {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 316.05%;
+  max-width: none;
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.video-card--crop:hover .video-thumb {
+  transform: translateX(-50%) scale(1.02);
 }
 
 .video-scrim {
