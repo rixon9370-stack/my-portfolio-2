@@ -23,8 +23,8 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 1px;
-  background-color: var(--hairline);
-  border: 1px solid var(--hairline);
+  background-color: #222222;
+  border: 1px solid #222222;
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -32,7 +32,8 @@
 .brand-cell {
   height: 160px;
   padding: 1rem;
-  background-color: var(--bg);
+  background-color: #0a0a0a;
+  box-shadow: -1px 0 0 #222222, 0 -1px 0 #222222;
   display: flex;
   align-items: center;
   justify-content: center;

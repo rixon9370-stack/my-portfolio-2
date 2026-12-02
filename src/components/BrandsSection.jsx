@@ -38,18 +38,20 @@ export default function BrandsSection() {
           </h2>
         </Reveal>
 
-        <Reveal className="brands-grid" delay={50}>
-          {BRANDS.map((brand) => (
-            <div key={brand.name} className="brand-cell">
-              <img
-                src={brand.src}
-                alt={brand.name}
-                loading="lazy"
-                decoding="async"
-                className="brand-logo"
-              />
-            </div>
-          ))}
+        <Reveal delay={50}>
+          <div className="brands-grid">
+            {BRANDS.map((brand) => (
+              <div key={brand.name} className="brand-cell">
+                <img
+                  src={brand.src}
+                  alt={brand.name}
+                  loading="lazy"
+                  decoding="async"
+                  className="brand-logo"
+                />
+              </div>
+            ))}
+          </div>
         </Reveal>
       </div>
     </section>
