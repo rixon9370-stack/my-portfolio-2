@@ -154,6 +154,9 @@ const RAW_VIDEOS = [
 
 export const VIDEOS = buildUniqueVideos(RAW_VIDEOS)
 
+// Video IDs whose lightbox frame should open in 16:9 even when orientation is portrait
+export const openAsLandscape = []
+
 // unassigned:
 // - JQs8_6fVAmk
 // - 17-1CKbtkOE

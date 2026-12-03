@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { normalizeVideoId, openAsLandscape } from '../data/videos'
 import { loadYouTubeIframeAPI } from '../utils/youtubeApi'
 import './VideoLightbox.css'
+
+const OPEN_AS_LANDSCAPE_IDS = new Set(
+  openAsLandscape.map((entry) => normalizeVideoId(entry)).filter(Boolean),
+)
 
 const THUMB_SIZES = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault']
 
@@ -301,7 +306,9 @@ export default function VideoLightbox({
 
   if (!currentVideo) return null
 
-  const isRealShort = currentVideo.orientation === 'portrait' && !currentVideo.crop
+  const isPortraitFrame =
+    currentVideo.orientation === 'portrait' &&
+    !OPEN_AS_LANDSCAPE_IDS.has(currentVideo.id)
 
   const handleBackdropClick = (event) => {
     if (event.target === event.currentTarget) {
@@ -347,7 +354,7 @@ export default function VideoLightbox({
     >
       <div
         className={`lightbox-stage-col ${
-          isRealShort ? 'lightbox-stage-col--portrait' : 'lightbox-stage-col--landscape'
+          isPortraitFrame ? 'lightbox-stage-col--portrait' : 'lightbox-stage-col--landscape'
         }`}
       >
         <div className="lightbox-header">
