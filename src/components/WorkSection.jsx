@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import { TIERS } from '../data/tiers'
 import { VIDEOS } from '../data/videos'
 import Reveal from './Reveal'
 import YouTubeCard from './YouTubeCard'
 import './WorkSection.css'
 
-function TierSection({ tier }) {
+function TierSection({ tier, activeVideoId, onPlayVideo }) {
   const tierVideos = VIDEOS.filter((video) => video.tier === tier.key)
   const landscapeVideos = tierVideos.filter(
     (video) => video.orientation === 'landscape',
@@ -32,6 +33,8 @@ function TierSection({ tier }) {
             zoom={featuredVideo.zoom}
             featured={true}
             eager={tier.key === 'cinematic'}
+            isActive={activeVideoId === featuredVideo.id}
+            onActivate={() => onPlayVideo(featuredVideo.id)}
           />
         </div>
       )}
@@ -46,6 +49,8 @@ function TierSection({ tier }) {
               crop={video.crop}
               zoom={video.zoom}
               delay={(index % 2) * 55}
+              isActive={activeVideoId === video.id}
+              onActivate={() => onPlayVideo(video.id)}
             />
           ))}
         </div>
@@ -61,6 +66,8 @@ function TierSection({ tier }) {
               crop={video.crop}
               zoom={video.zoom}
               delay={(index % 4) * 45}
+              isActive={activeVideoId === video.id}
+              onActivate={() => onPlayVideo(video.id)}
             />
           ))}
         </div>
@@ -70,6 +77,8 @@ function TierSection({ tier }) {
 }
 
 export default function WorkSection() {
+  const [activeVideoId, setActiveVideoId] = useState(null)
+
   return (
     <section id="work" className="section-block work-section">
       <div className="container">
@@ -82,7 +91,12 @@ export default function WorkSection() {
 
         <div className="work-tiers">
           {TIERS.map((tier) => (
-            <TierSection key={tier.key} tier={tier} />
+            <TierSection
+              key={tier.key}
+              tier={tier}
+              activeVideoId={activeVideoId}
+              onPlayVideo={setActiveVideoId}
+            />
           ))}
         </div>
       </div>
