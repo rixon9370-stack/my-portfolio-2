@@ -38,17 +38,13 @@
   }
 }
 
-/* Centered column matching exact frame width; native players omit bottom bar */
+/* Centered column matching exact frame width; H = 100vh - 116px */
 .lightbox-stage-col {
   --avail-h: calc(100vh - 116px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
   transition: width 150ms ease;
-}
-
-.lightbox-stage-col--crop {
-  --avail-h: calc(100vh - 168px);
 }
 
 .lightbox-stage-col--landscape {
@@ -148,10 +144,6 @@
   z-index: 20;
 }
 
-.lightbox-stage-col--crop .lightbox-side-nav {
-  top: calc(50% - 26px);
-}
-
 .lightbox-side-nav--prev {
   right: calc(100% + 24px);
 }
@@ -165,14 +157,11 @@
   width: 100%;
   border-radius: 4px;
   overflow: hidden;
-  clip-path: inset(0);
   background-color: #111111;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-  transition: height 150ms ease;
-}
-
-.lightbox-stage-col--crop .lightbox-frame {
-  border-radius: 4px 4px 0 0;
+  transition:
+    width 150ms ease,
+    height 150ms ease;
 }
 
 .lightbox-stage-col--landscape .lightbox-frame {
@@ -187,8 +176,6 @@
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  clip-path: inset(0);
   background-color: #111111;
 }
 
@@ -197,7 +184,6 @@
   inset: 0;
   z-index: 2;
   background-color: #111111;
-  overflow: hidden;
   pointer-events: none;
 }
 
@@ -207,7 +193,7 @@
   object-fit: cover;
 }
 
-.lightbox-native-loading {
+.lightbox-loading {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -222,88 +208,6 @@
   pointer-events: none;
 }
 
-.lightbox-player-mount {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  z-index: 1;
-}
-
-.lightbox-iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-/* Crop 16:9 vertical-pillar videos */
-.lightbox-stage--crop .lightbox-poster-img,
-.lightbox-stage--crop .lightbox-iframe {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 316.05%;
-  max-width: none;
-  height: 100%;
-  transform: translateX(-50%);
-}
-
-.lightbox-tap-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-/* Center play/loading round button (64px) for cropped videos only */
-.lightbox-center-btn {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 5;
-  width: 64px;
-  height: 64px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid #333333;
-  background-color: rgba(20, 20, 20, 0.72);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  pointer-events: none;
-  cursor: pointer;
-  transition:
-    opacity 150ms ease,
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
-}
-
-.lightbox-center-btn svg {
-  width: 24px;
-  height: 24px;
-}
-
-.lightbox-center-btn.is-visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.lightbox-center-btn.is-visible:hover {
-  background-color: #ffffff;
-  border-color: #ffffff;
-  color: #0a0a0a;
-}
-
 .lightbox-spinner {
   width: 24px;
   height: 24px;
@@ -313,156 +217,16 @@
   animation: lightbox-spin 0.8s linear infinite;
 }
 
-/* Custom bar below frame for crop videos: 52px tall, #111, 1px #222, 4px bottom corners */
-.lightbox-bar {
-  position: relative;
+.lightbox-player-mount {
   width: 100%;
-  height: 52px;
-  padding: 0 12px;
-  background-color: #111111;
-  border: 1px solid #222222;
-  border-radius: 0 0 4px 4px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  height: 100%;
 }
 
-.lightbox-play-btn {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background-color: #ffffff;
-  color: #0a0a0a;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: opacity 150ms ease;
-}
-
-.lightbox-play-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.lightbox-play-btn:hover:not(:disabled) {
-  opacity: 0.86;
-}
-
-.lightbox-play-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.lightbox-bar-btn {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #ffffff;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.lightbox-bar-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.lightbox-bar-btn:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.12);
-}
-
-.lightbox-bar-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.lightbox-time {
-  flex-shrink: 0;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  user-select: none;
-}
-
-.lightbox-time--current {
-  color: #ffffff;
-}
-
-.lightbox-time--total {
-  color: #9a9a9a;
-}
-
-/* Progress bar: 24px hit area, 4px track (#333), buffered (#555), played (#fff), 12px thumb */
-.lightbox-progress-hit {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.lightbox-progress-track {
-  position: relative;
+.lightbox-iframe {
+  display: block;
   width: 100%;
-  height: 4px;
-  border-radius: 2px;
-  background-color: #333333;
-  overflow: hidden;
-}
-
-.lightbox-progress-buffered {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  background-color: #555555;
-}
-
-.lightbox-progress-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  background-color: #ffffff;
-}
-
-.lightbox-progress-thumb {
-  position: absolute;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background-color: #ffffff;
-  transform: translate(-50%, -50%) scale(0.75);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease;
-}
-
-.lightbox-progress-hit:hover .lightbox-progress-thumb,
-.lightbox-progress-hit.is-dragging .lightbox-progress-thumb {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  height: 100%;
+  border: 0;
 }
 
 /* Error fallback inside frame */
@@ -513,29 +277,20 @@
 
 /* Focus-visible only: 2px white outline, 2px offset; zero ring on mouse click */
 .lightbox button:focus:not(:focus-visible),
-.lightbox a:focus:not(:focus-visible),
-.lightbox [role='slider']:focus:not(:focus-visible) {
+.lightbox a:focus:not(:focus-visible) {
   outline: none;
 }
 
 .lightbox button:focus-visible,
-.lightbox a:focus-visible,
-.lightbox [role='slider']:focus-visible {
+.lightbox a:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
-}
-
-@media (max-width: 479px) {
-  .lightbox-time--total {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lightbox,
   .lightbox-stage-col,
   .lightbox-frame,
-  .lightbox-center-btn,
   .lightbox-round-btn,
   .lightbox-spinner {
     animation: none;
