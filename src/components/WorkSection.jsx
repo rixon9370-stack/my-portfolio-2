@@ -1,20 +1,40 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { TIERS } from '../data/tiers'
 import { VIDEOS } from '../data/videos'
 import Reveal from './Reveal'
+import VideoLightbox from './VideoLightbox'
 import YouTubeCard from './YouTubeCard'
 import './WorkSection.css'
 
-function TierSection({ tier, activeVideoId, onPlayVideo }) {
-  const tierVideos = VIDEOS.filter((video) => video.tier === tier.key)
-  const landscapeVideos = tierVideos.filter(
-    (video) => video.orientation === 'landscape',
-  )
-  const portraitVideos = tierVideos.filter(
-    (video) => video.orientation === 'portrait',
-  )
+function TierSection({ tier, onSelectVideo }) {
+  const { landscapeVideos, portraitVideos, playlist } = useMemo(() => {
+    const tierVideos = VIDEOS.filter((video) => video.tier === tier.key)
+    const landscape = tierVideos.filter(
+      (video) => video.orientation === 'landscape',
+    )
+    const portrait = tierVideos.filter(
+      (video) => video.orientation === 'portrait',
+    )
+    return {
+      landscapeVideos: landscape,
+      portraitVideos: portrait,
+      playlist: [...landscape, ...portrait],
+    }
+  }, [tier.key])
 
   const [featuredVideo, ...remainingLandscape] = landscapeVideos
+
+  const openVideo = (videoId, triggerEl) => {
+    const index = playlist.findIndex((v) => v.id === videoId)
+    if (index !== -1) {
+      onSelectVideo({
+        tierName: tier.name,
+        playlist,
+        index,
+        triggerEl,
+      })
+    }
+  }
 
   return (
     <div className="work-tier">
@@ -33,8 +53,7 @@ function TierSection({ tier, activeVideoId, onPlayVideo }) {
             zoom={featuredVideo.zoom}
             featured={true}
             eager={tier.key === 'cinematic'}
-            isActive={activeVideoId === featuredVideo.id}
-            onActivate={() => onPlayVideo(featuredVideo.id)}
+            onSelect={openVideo}
           />
         </div>
       )}
@@ -49,8 +68,7 @@ function TierSection({ tier, activeVideoId, onPlayVideo }) {
               crop={video.crop}
               zoom={video.zoom}
               delay={(index % 2) * 55}
-              isActive={activeVideoId === video.id}
-              onActivate={() => onPlayVideo(video.id)}
+              onSelect={openVideo}
             />
           ))}
         </div>
@@ -66,8 +84,7 @@ function TierSection({ tier, activeVideoId, onPlayVideo }) {
               crop={video.crop}
               zoom={video.zoom}
               delay={(index % 4) * 45}
-              isActive={activeVideoId === video.id}
-              onActivate={() => onPlayVideo(video.id)}
+              onSelect={openVideo}
             />
           ))}
         </div>
@@ -77,7 +94,7 @@ function TierSection({ tier, activeVideoId, onPlayVideo }) {
 }
 
 export default function WorkSection() {
-  const [activeVideoId, setActiveVideoId] = useState(null)
+  const [lightbox, setLightbox] = useState(null)
 
   return (
     <section id="work" className="section-block work-section">
@@ -94,12 +111,26 @@ export default function WorkSection() {
             <TierSection
               key={tier.key}
               tier={tier}
-              activeVideoId={activeVideoId}
-              onPlayVideo={setActiveVideoId}
+              onSelectVideo={setLightbox}
             />
           ))}
         </div>
       </div>
+
+      {lightbox && (
+        <VideoLightbox
+          tierName={lightbox.tierName}
+          playlist={lightbox.playlist}
+          currentIndex={lightbox.index}
+          onChangeIndex={(nextIndex) =>
+            setLightbox((prev) =>
+              prev ? { ...prev, index: nextIndex } : null,
+            )
+          }
+          onClose={() => setLightbox(null)}
+          returnFocusTo={lightbox.triggerEl}
+        />
+      )}
     </section>
   )
 }
