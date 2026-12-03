@@ -24,4 +24,11 @@ export const TIERS = [
     description:
       'Clean, fast and effective content for everyday brand videos and social.',
   },
+  {
+    key: 'normal',
+    index: '04',
+    name: 'Normal',
+    description:
+      'Simple, quick videos for everyday posts and stories.',
+  },
 ]
