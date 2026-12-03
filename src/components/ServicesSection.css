@@ -1,0 +1,132 @@
+.services-section {
+  scroll-margin-top: 80px;
+}
+
+.services-header {
+  margin-bottom: clamp(2.25rem, 4.5vw, 3.5rem);
+}
+
+.services-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background-color: #222222;
+  border: 1px solid #222222;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.service-card {
+  height: 100%;
+  padding: 32px;
+  background-color: #0a0a0a;
+  box-shadow: -1px 0 0 #222222, 0 -1px 0 #222222;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition:
+    opacity 0.55s var(--ease-out),
+    transform 0.55s var(--ease-out),
+    background-color 150ms ease;
+}
+
+.service-card:hover {
+  background-color: #111111;
+}
+
+.service-number {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.service-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.service-desc {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: #9a9a9a;
+}
+
+.services-cta-row {
+  margin-top: clamp(2rem, 3.5vw, 2.75rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.9rem 1.35rem;
+}
+
+.services-cta-text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.services-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid #ffffff;
+  background-color: transparent;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.services-cta-btn:hover {
+  background-color: #ffffff;
+  color: #0a0a0a;
+}
+
+@media (max-width: 1023px) {
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .service-card {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  .services-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-card,
+  .services-cta-btn {
+    transition: none;
+  }
+}

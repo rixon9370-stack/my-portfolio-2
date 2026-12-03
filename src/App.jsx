@@ -4,6 +4,7 @@ import ContactFooter from './components/ContactFooter'
 import Hero from './components/Hero'
 import Navbar from './components/Navbar'
 import ProcessSection from './components/ProcessSection'
+import ServicesSection from './components/ServicesSection'
 import ToolsSection from './components/ToolsSection'
 import WorkSection from './components/WorkSection'
 
@@ -16,6 +17,7 @@ export default function App() {
         <WorkSection />
         <BrandsSection />
         <AboutSection />
+        <ServicesSection />
         <ToolsSection />
         <ProcessSection />
         <ContactFooter />

@@ -75,6 +75,9 @@ export default function ContactFooter() {
             <a href="#about" className="footer-link">
               About
             </a>
+            <a href="#services" className="footer-link">
+              Services
+            </a>
             <a href="#contact" className="footer-link">
               Contact
             </a>

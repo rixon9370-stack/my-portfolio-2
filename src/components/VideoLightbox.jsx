@@ -4,66 +4,11 @@ import './VideoLightbox.css'
 
 const THUMB_SIZES = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault']
 
-const QUALITY_ORDER = [
-  'hd2160',
-  'hd1440',
-  'hd1080',
-  'hd720',
-  'large',
-  'medium',
-  'small',
-  'tiny',
-]
-
-const QUALITY_MENU_LABELS = {
-  hd2160: '2160p (4K)',
-  hd1440: '1440p',
-  hd1080: '1080p',
-  hd720: '720p',
-  large: '480p',
-  medium: '360p',
-  small: '240p',
-  tiny: '144p',
-}
-
-const QUALITY_SHORT_LABELS = {
-  hd2160: '2160p',
-  hd1440: '1440p',
-  hd1080: '1080p',
-  hd720: '720p',
-  large: '480p',
-  medium: '360p',
-  small: '240p',
-  tiny: '144p',
-}
-
 function formatTime(seconds) {
   const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
   const mins = Math.floor(safe / 60)
   const secs = safe % 60
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`
-}
-
-function pickClosestQuality(target, available) {
-  if (!available || available.length === 0) return null
-  if (target === 'highest') return available[0]
-  if (available.includes(target)) return target
-
-  const targetIdx = QUALITY_ORDER.indexOf(target)
-  if (targetIdx === -1) return available[0]
-
-  let best = available[0]
-  let bestDist = Infinity
-  for (const level of available) {
-    const idx = QUALITY_ORDER.indexOf(level)
-    if (idx === -1) continue
-    const dist = Math.abs(idx - targetIdx)
-    if (dist < bestDist) {
-      bestDist = dist
-      best = level
-    }
-  }
-  return best
 }
 
 function useIsDesktop() {
@@ -75,9 +20,14 @@ function useIsDesktop() {
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
-    const onChange = (e) => setIsDesktop(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
+    const sync = () => setIsDesktop(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    window.addEventListener('resize', sync)
+    return () => {
+      mq.removeEventListener('change', sync)
+      window.removeEventListener('resize', sync)
+    }
   }, [])
 
   return isDesktop
@@ -142,23 +92,6 @@ function IconVolume({ muted }) {
   )
 }
 
-function IconGear() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  )
-}
-
-function IconCheck() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 13l4 4L19 7" />
-    </svg>
-  )
-}
-
 function IconExternalLink() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -169,30 +102,17 @@ function IconExternalLink() {
   )
 }
 
-function LightboxStagePlayer({
-  video,
-  preferredQuality,
-  onSelectPreferredQuality,
-  onEnded,
-  registerShortcuts,
-}) {
+function LightboxStagePlayer({ video, onEnded, registerShortcuts }) {
+  const isCrop = Boolean(video.crop)
   const mountRef = useRef(null)
   const playerRef = useRef(null)
   const progressTrackRef = useRef(null)
-  const qualityWrapRef = useRef(null)
-  const qualityTimerRef = useRef(null)
-  const defaultAppliedRef = useRef(false)
   const isDraggingRef = useRef(false)
 
   const onEndedRef = useRef(onEnded)
   useEffect(() => {
     onEndedRef.current = onEnded
   }, [onEnded])
-
-  const preferredRef = useRef(preferredQuality)
-  useEffect(() => {
-    preferredRef.current = preferredQuality
-  }, [preferredQuality])
 
   const [thumbIndex, setThumbIndex] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
@@ -206,11 +126,6 @@ function LightboxStagePlayer({
   const [isDragging, setIsDragging] = useState(false)
   const [hasError, setHasError] = useState(false)
 
-  const [availableLevels, setAvailableLevels] = useState([])
-  const [actualQuality, setActualQuality] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [qualityNote, setQualityNote] = useState('')
-
   const watchUrl = `https://www.youtube.com/watch?v=${video.id}`
   const thumbUrl = `https://i.ytimg.com/vi/${video.id}/${THUMB_SIZES[thumbIndex]}.jpg`
 
@@ -218,37 +133,6 @@ function LightboxStagePlayer({
     setThumbIndex((prev) =>
       prev + 1 < THUMB_SIZES.length ? prev + 1 : prev,
     )
-  }, [])
-
-  const syncQualityState = useCallback((player) => {
-    if (!player) return
-    try {
-      const q = player.getPlaybackQuality?.()
-      if (q && q !== 'unknown') {
-        setActualQuality(q)
-      }
-      const rawLevels = player.getAvailableQualityLevels?.()
-      if (Array.isArray(rawLevels) && rawLevels.length > 0) {
-        const filtered = rawLevels.filter(
-          (lvl) => lvl !== 'highres' && QUALITY_MENU_LABELS[lvl],
-        )
-        setAvailableLevels(filtered)
-
-        // Apply session preference once playback quality levels become available
-        if (!defaultAppliedRef.current && filtered.length > 0) {
-          defaultAppliedRef.current = true
-          const pref = preferredRef.current
-          if (pref !== 'auto') {
-            const target = pickClosestQuality(pref, filtered)
-            if (target) {
-              player.setPlaybackQuality?.(target)
-            }
-          }
-        }
-      }
-    } catch {
-      // Ignore if player not ready
-    }
   }, [])
 
   useEffect(() => {
@@ -270,6 +154,30 @@ function LightboxStagePlayer({
       }
     }
 
+    const playerVars = isCrop
+      ? {
+          autoplay: 1,
+          controls: 0,
+          fs: 0,
+          rel: 0,
+          playsinline: 1,
+          modestbranding: 1,
+          iv_load_policy: 3,
+          disablekb: 1,
+        }
+      : {
+          autoplay: 1,
+          controls: 1,
+          fs: 1,
+          rel: 0,
+          playsinline: 1,
+          iv_load_policy: 3,
+          modestbranding: 1,
+          color: 'white',
+          disablekb: 0,
+          vq: 'hd1080',
+        }
+
     loadYouTubeIframeAPI()
       .then((YT) => {
         if (cancelled) return
@@ -280,24 +188,19 @@ function LightboxStagePlayer({
         localPlayer = new YT.Player(host, {
           host: 'https://www.youtube-nocookie.com',
           videoId: video.id,
-          playerVars: {
-            autoplay: 1,
-            controls: 0,
-            fs: 0,
-            rel: 0,
-            playsinline: 1,
-            modestbranding: 1,
-            iv_load_policy: 3,
-            disablekb: 1,
-          },
+          playerVars,
           events: {
             onReady: (event) => {
               if (cancelled) return
               configureIframe(event.target)
-              const d = Number(event.target.getDuration?.() || 0)
-              if (Number.isFinite(d) && d > 0) setDuration(d)
-              if (typeof event.target.isMuted === 'function') {
-                setIsMuted(Boolean(event.target.isMuted()))
+              if (isCrop) {
+                const d = Number(event.target.getDuration?.() || 0)
+                if (Number.isFinite(d) && d > 0) setDuration(d)
+                if (typeof event.target.isMuted === 'function') {
+                  setIsMuted(Boolean(event.target.isMuted()))
+                }
+              } else {
+                setIsLoading(false)
               }
               try {
                 event.target.playVideo?.()
@@ -313,28 +216,23 @@ function LightboxStagePlayer({
                 setHasStarted(true)
                 setIsPlaying(true)
                 setIsEnded(false)
-                const d = Number(event.target.getDuration?.() || 0)
-                if (Number.isFinite(d) && d > 0) setDuration(d)
-                syncQualityState(event.target)
+                if (isCrop) {
+                  const d = Number(event.target.getDuration?.() || 0)
+                  if (Number.isFinite(d) && d > 0) setDuration(d)
+                }
               } else if (state === 2) {
                 setIsLoading(false)
                 setIsPlaying(false)
+                if (!isCrop) setHasStarted(true)
               } else if (state === 3) {
-                setIsLoading(true)
+                if (isCrop) setIsLoading(true)
               } else if (state === 0) {
                 setIsPlaying(false)
                 setIsEnded(true)
                 onEndedRef.current?.()
               } else if (state === 5) {
-                // CUED
                 setIsLoading(false)
-              }
-            },
-            onPlaybackQualityChange: (event) => {
-              if (cancelled) return
-              const q = event?.data
-              if (q && q !== 'unknown') {
-                setActualQuality(q)
+                if (!isCrop) setHasStarted(true)
               }
             },
             onError: () => {
@@ -360,7 +258,6 @@ function LightboxStagePlayer({
 
     return () => {
       cancelled = true
-      window.clearTimeout(qualityTimerRef.current)
       if (localPlayer && typeof localPlayer.destroy === 'function') {
         try {
           localPlayer.destroy()
@@ -371,11 +268,11 @@ function LightboxStagePlayer({
       playerRef.current = null
       container.replaceChildren()
     }
-  }, [syncQualityState, video.id])
+  }, [isCrop, video.id])
 
-  // Poll playback progress, buffered fraction, mute and quality every 250ms
+  // Poll playback progress, buffered fraction and mute for cropped custom-bar videos
   useEffect(() => {
-    if (hasError) return undefined
+    if (!isCrop || hasError) return undefined
 
     const interval = window.setInterval(() => {
       const player = playerRef.current
@@ -396,20 +293,16 @@ function LightboxStagePlayer({
         if (typeof player.isMuted === 'function') {
           setIsMuted(Boolean(player.isMuted()))
         }
-
-        const q = player.getPlaybackQuality?.()
-        if (q && q !== 'unknown') {
-          setActualQuality(q)
-        }
       } catch {
         // Player initializing
       }
     }, 250)
 
     return () => window.clearInterval(interval)
-  }, [hasError])
+  }, [hasError, isCrop])
 
   const togglePlay = useCallback(() => {
+    if (!isCrop) return
     const player = playerRef.current
     if (!player) return
     try {
@@ -425,9 +318,10 @@ function LightboxStagePlayer({
     } catch {
       // Ignore if still initializing
     }
-  }, [])
+  }, [isCrop])
 
   const toggleMute = useCallback(() => {
+    if (!isCrop) return
     const player = playerRef.current
     if (!player) return
     try {
@@ -441,45 +335,12 @@ function LightboxStagePlayer({
     } catch {
       // Ignore if still initializing
     }
-  }, [])
+  }, [isCrop])
 
   useEffect(() => {
-    registerShortcuts?.({
-      togglePlay,
-      toggleMute,
-      isMenuOpen: () => menuOpen,
-      closeMenu: () => setMenuOpen(false),
-    })
-  }, [menuOpen, registerShortcuts, toggleMute, togglePlay])
-
-  // Close quality menu on outside pointerdown or Escape
-  useEffect(() => {
-    if (!menuOpen) return undefined
-
-    const onPointerDown = (event) => {
-      if (
-        qualityWrapRef.current &&
-        !qualityWrapRef.current.contains(event.target)
-      ) {
-        setMenuOpen(false)
-      }
-    }
-
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        setMenuOpen(false)
-      }
-    }
-
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown, true)
-    }
-  }, [menuOpen])
+    registerShortcuts?.(isCrop ? { togglePlay, toggleMute } : null)
+    return () => registerShortcuts?.(null)
+  }, [isCrop, registerShortcuts, toggleMute, togglePlay])
 
   const getRatioFromPointer = (clientX) => {
     const track = progressTrackRef.current
@@ -552,82 +413,11 @@ function LightboxStagePlayer({
     }
   }
 
-  const handleSelectQuality = (level) => {
-    onSelectPreferredQuality(level)
-    setMenuOpen(false)
-    setQualityNote('')
-    window.clearTimeout(qualityTimerRef.current)
-
-    const player = playerRef.current
-    if (!player) return
-
-    if (level === 'auto') {
-      try {
-        player.setPlaybackQuality?.('default')
-      } catch {
-        // Ignore
-      }
-      return
-    }
-
-    try {
-      player.setPlaybackQuality?.(level)
-    } catch {
-      // Ignore
-    }
-
-    // YouTube treats setPlaybackQuality as a suggestion; verify after 1.5s
-    qualityTimerRef.current = window.setTimeout(() => {
-      const p = playerRef.current
-      if (!p) return
-      const actual1 = p.getPlaybackQuality?.() || ''
-      if (actual1 && actual1 !== 'unknown') {
-        setActualQuality(actual1)
-      }
-
-      if (actual1 !== level) {
-        const resumeAt = Number(p.getCurrentTime?.() || currentTime || 0)
-        try {
-          p.loadVideoById?.({
-            videoId: video.id,
-            startSeconds: resumeAt,
-            suggestedQuality: level,
-          })
-        } catch {
-          // Ignore
-        }
-
-        qualityTimerRef.current = window.setTimeout(() => {
-          const p2 = playerRef.current
-          if (!p2) return
-          const actual2 = p2.getPlaybackQuality?.() || ''
-          if (actual2 && actual2 !== 'unknown') {
-            setActualQuality(actual2)
-          }
-          if (actual2 && actual2 !== 'unknown' && actual2 !== level) {
-            const label = QUALITY_SHORT_LABELS[actual2] || actual2
-            setQualityNote(`YouTube picked ${label} for this connection.`)
-          }
-        }, 1500)
-      }
-    }, 1500)
-  }
-
-  const hasZoom = !video.crop && Number(video.zoom) > 1
-  const stageClasses = [
-    'lightbox-stage',
-    video.crop ? 'lightbox-stage--crop' : '',
-    hasZoom ? 'lightbox-stage--zoom' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-
   const playedPercent =
     duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0
   const bufferedPercent = Math.min(100, Math.max(playedPercent, bufferedRatio * 100))
-
-  const qualityButtonText = QUALITY_SHORT_LABELS[actualQuality] || 'Auto'
-  const showCenterOverlay = !hasError && (!isPlaying || isEnded || isLoading)
+  const showCenterOverlay = isCrop && !hasError && (!isPlaying || isEnded || isLoading)
+  const showNativePoster = !isCrop && !hasStarted && isLoading
 
   return (
     <>
@@ -645,12 +435,9 @@ function LightboxStagePlayer({
             </a>
           </div>
         ) : (
-          <div
-            className={stageClasses}
-            style={hasZoom ? { '--video-zoom': video.zoom } : undefined}
-          >
-            {/* Thumbnail backdrop + spinner until playback begins */}
-            {!hasStarted && (
+          <div className={isCrop ? 'lightbox-stage lightbox-stage--crop' : 'lightbox-stage'}>
+            {/* Thumbnail backdrop + non-blocking spinner until player is ready */}
+            {((isCrop && !hasStarted) || showNativePoster) && (
               <div className="lightbox-poster" aria-hidden="true">
                 <img
                   className="lightbox-poster-img"
@@ -661,175 +448,124 @@ function LightboxStagePlayer({
                     if (e.currentTarget.naturalWidth <= 120) advanceThumbnail()
                   }}
                 />
+                {!isCrop && isLoading && (
+                  <span className="lightbox-native-loading">
+                    <span className="lightbox-spinner" />
+                  </span>
+                )}
               </div>
             )}
 
             <div ref={mountRef} className="lightbox-player-mount" />
 
-            <button
-              type="button"
-              className="lightbox-tap-overlay"
-              onClick={togglePlay}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              title={isPlaying ? 'Pause' : 'Play'}
-            />
+            {isCrop && (
+              <>
+                <button
+                  type="button"
+                  className="lightbox-tap-overlay"
+                  onClick={togglePlay}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  title={isPlaying ? 'Pause' : 'Play'}
+                />
 
-            <button
-              type="button"
-              className={`lightbox-center-btn ${
-                showCenterOverlay ? 'is-visible' : ''
-              }`}
-              onClick={togglePlay}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              title={isPlaying ? 'Pause' : 'Play'}
-              tabIndex={showCenterOverlay ? 0 : -1}
-            >
-              {isLoading ? (
-                <span className="lightbox-spinner" aria-hidden="true" />
-              ) : (
-                <IconPlay />
-              )}
-            </button>
+                <button
+                  type="button"
+                  className={`lightbox-center-btn ${
+                    showCenterOverlay ? 'is-visible' : ''
+                  }`}
+                  onClick={togglePlay}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  title={isPlaying ? 'Pause' : 'Play'}
+                  tabIndex={showCenterOverlay ? 0 : -1}
+                >
+                  {isLoading ? (
+                    <span className="lightbox-spinner" aria-hidden="true" />
+                  ) : (
+                    <IconPlay />
+                  )}
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
 
-      <div className="lightbox-bar">
-        <button
-          type="button"
-          className="lightbox-play-btn"
-          onClick={togglePlay}
-          disabled={hasError}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-          title={isPlaying ? 'Pause' : 'Play'}
-        >
-          {isPlaying ? <IconPause /> : <IconPlay />}
-        </button>
-
-        <span className="lightbox-time lightbox-time--current" aria-live="off">
-          {formatTime(currentTime)}
-        </span>
-
-        <div
-          ref={progressTrackRef}
-          className={`lightbox-progress-hit ${isDragging ? 'is-dragging' : ''}`}
-          role="slider"
-          tabIndex={0}
-          aria-label="Seek video"
-          aria-valuemin={0}
-          aria-valuemax={Math.round(duration)}
-          aria-valuenow={Math.round(currentTime)}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          onKeyDown={handleProgressKeyDown}
-        >
-          <div className="lightbox-progress-track">
-            <div
-              className="lightbox-progress-buffered"
-              style={{ width: `${bufferedPercent}%` }}
-            />
-            <div
-              className="lightbox-progress-fill"
-              style={{ width: `${playedPercent}%` }}
-            />
-          </div>
-          <span
-            className="lightbox-progress-thumb"
-            style={{ left: `${playedPercent}%` }}
-            aria-hidden="true"
-          />
-        </div>
-
-        <span className="lightbox-time lightbox-time--total" aria-live="off">
-          {formatTime(duration)}
-        </span>
-
-        <div ref={qualityWrapRef} className="lightbox-quality-wrap">
+      {isCrop && (
+        <div className="lightbox-bar">
           <button
             type="button"
-            className="lightbox-bar-btn lightbox-quality-btn"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-label="Quality"
-            title="Quality"
+            className="lightbox-play-btn"
+            onClick={togglePlay}
+            disabled={hasError}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            title={isPlaying ? 'Pause' : 'Play'}
           >
-            <IconGear />
-            <span className="lightbox-quality-label">{qualityButtonText}</span>
+            {isPlaying ? <IconPause /> : <IconPlay />}
           </button>
 
-          {menuOpen && (
-            <div className="lightbox-quality-menu" role="menu" aria-label="Video quality">
-              <button
-                type="button"
-                role="menuitemradio"
-                aria-checked={preferredQuality === 'auto'}
-                className="lightbox-quality-item"
-                onClick={() => handleSelectQuality('auto')}
-              >
-                <span className="lightbox-quality-check">
-                  {preferredQuality === 'auto' && <IconCheck />}
-                </span>
-                <span>Auto</span>
-              </button>
+          <span className="lightbox-time lightbox-time--current" aria-live="off">
+            {formatTime(currentTime)}
+          </span>
 
-              {availableLevels.map((lvl) => {
-                const isSelected =
-                  preferredQuality === lvl ||
-                  (preferredQuality === 'highest' && lvl === availableLevels[0])
-                return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={isSelected}
-                    className="lightbox-quality-item"
-                    onClick={() => handleSelectQuality(lvl)}
-                  >
-                    <span className="lightbox-quality-check">
-                      {isSelected && <IconCheck />}
-                    </span>
-                    <span>{QUALITY_MENU_LABELS[lvl]}</span>
-                  </button>
-                )
-              })}
-
-              <div className="lightbox-quality-divider" role="separator" />
-
-              <a
-                href={watchUrl}
-                target="_blank"
-                rel="noopener"
-                role="menuitem"
-                className="lightbox-quality-item"
-                onClick={() => setMenuOpen(false)}
-              >
-                <span className="lightbox-quality-check">
-                  <IconExternalLink />
-                </span>
-                <span>Open on YouTube</span>
-              </a>
-
-              {qualityNote && (
-                <p className="lightbox-quality-note">{qualityNote}</p>
-              )}
+          <div
+            ref={progressTrackRef}
+            className={`lightbox-progress-hit ${isDragging ? 'is-dragging' : ''}`}
+            role="slider"
+            tabIndex={0}
+            aria-label="Seek video"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration)}
+            aria-valuenow={Math.round(currentTime)}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onKeyDown={handleProgressKeyDown}
+          >
+            <div className="lightbox-progress-track">
+              <div
+                className="lightbox-progress-buffered"
+                style={{ width: `${bufferedPercent}%` }}
+              />
+              <div
+                className="lightbox-progress-fill"
+                style={{ width: `${playedPercent}%` }}
+              />
             </div>
-          )}
-        </div>
+            <span
+              className="lightbox-progress-thumb"
+              style={{ left: `${playedPercent}%` }}
+              aria-hidden="true"
+            />
+          </div>
 
-        <button
-          type="button"
-          className="lightbox-bar-btn"
-          onClick={toggleMute}
-          disabled={hasError}
-          aria-label={isMuted ? 'Unmute' : 'Mute'}
-          title={isMuted ? 'Unmute' : 'Mute'}
-        >
-          <IconVolume muted={isMuted} />
-        </button>
-      </div>
+          <span className="lightbox-time lightbox-time--total" aria-live="off">
+            {formatTime(duration)}
+          </span>
+
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noopener"
+            className="lightbox-bar-btn"
+            aria-label="Open on YouTube"
+            title="Watch in full quality on YouTube"
+          >
+            <IconExternalLink />
+          </a>
+
+          <button
+            type="button"
+            className="lightbox-bar-btn"
+            onClick={toggleMute}
+            disabled={hasError}
+            aria-label={isMuted ? 'Unmute' : 'Mute'}
+            title={isMuted ? 'Unmute' : 'Mute'}
+          >
+            <IconVolume muted={isMuted} />
+          </button>
+        </div>
+      )}
     </>
   )
 }
@@ -838,8 +574,6 @@ export default function VideoLightbox({
   tierName,
   playlist,
   currentIndex,
-  preferredQuality,
-  onSelectPreferredQuality,
   onChangeIndex,
   onClose,
   returnFocusTo,
@@ -858,6 +592,7 @@ export default function VideoLightbox({
   const total = playlist.length
   const safeIndex = total > 0 ? ((currentIndex % total) + total) % total : 0
   const currentVideo = playlist[safeIndex]
+  const hasCustomBar = Boolean(currentVideo?.crop)
 
   const goPrev = useCallback(() => {
     if (total <= 1) return
@@ -896,13 +631,20 @@ export default function VideoLightbox({
     }
   }, [])
 
-  // Keyboard shortcuts: Space, M, Left/Right, Esc, and Tab focus trap
+  // Keep stage container focused when changing slides if focus fell outside dialog
+  useEffect(() => {
+    if (
+      dialogRef.current &&
+      (!document.activeElement || !dialogRef.current.contains(document.activeElement))
+    ) {
+      dialogRef.current.focus({ preventScroll: true })
+    }
+  }, [safeIndex])
+
+  // Keyboard shortcuts: Left/Right, Esc, Tab focus trap; Space/M only on cropped videos
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
-        if (shortcutsRef.current?.isMenuOpen?.()) {
-          return
-        }
         event.preventDefault()
         onClose()
       } else if (event.key === 'ArrowLeft') {
@@ -911,14 +653,12 @@ export default function VideoLightbox({
       } else if (event.key === 'ArrowRight') {
         event.preventDefault()
         goNext()
-      } else if (event.key === ' ') {
+      } else if (hasCustomBar && event.key === ' ') {
         const tag = event.target?.tagName
-        if (tag === 'A' || event.target?.getAttribute?.('role') === 'menuitemradio') {
-          return
-        }
+        if (tag === 'A') return
         event.preventDefault()
         shortcutsRef.current?.togglePlay?.()
-      } else if (event.key.toLowerCase() === 'm') {
+      } else if (hasCustomBar && event.key.toLowerCase() === 'm') {
         event.preventDefault()
         shortcutsRef.current?.toggleMute?.()
       } else if (event.key === 'Tab' && dialogRef.current) {
@@ -940,7 +680,7 @@ export default function VideoLightbox({
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [goNext, goPrev, onClose])
+  }, [goNext, goPrev, hasCustomBar, onClose])
 
   if (!currentVideo) return null
 
@@ -953,10 +693,7 @@ export default function VideoLightbox({
   }
 
   const handleTouchStart = (event) => {
-    if (
-      event.target.closest('.lightbox-bar') ||
-      event.target.closest('.lightbox-quality-menu')
-    ) {
+    if (event.target.closest('.lightbox-bar')) {
       touchStartRef.current = null
       return
     }
@@ -983,6 +720,12 @@ export default function VideoLightbox({
     }
   }
 
+  const stageColClasses = [
+    'lightbox-stage-col',
+    isPortrait ? 'lightbox-stage-col--portrait' : 'lightbox-stage-col--landscape',
+    hasCustomBar ? 'lightbox-stage-col--crop' : 'lightbox-stage-col--native',
+  ].join(' ')
+
   return (
     <div
       ref={dialogRef}
@@ -995,11 +738,7 @@ export default function VideoLightbox({
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      <div
-        className={`lightbox-stage-col ${
-          isPortrait ? 'lightbox-stage-col--portrait' : 'lightbox-stage-col--landscape'
-        }`}
-      >
+      <div className={stageColClasses}>
         <div className="lightbox-header">
           <div className="lightbox-counter" aria-live="polite">
             {tierName.toUpperCase()}  {safeIndex + 1} / {total}
@@ -1068,8 +807,6 @@ export default function VideoLightbox({
           <LightboxStagePlayer
             key={currentVideo.id}
             video={currentVideo}
-            preferredQuality={preferredQuality}
-            onSelectPreferredQuality={onSelectPreferredQuality}
             onEnded={goNext}
             registerShortcuts={handleRegisterShortcuts}
           />

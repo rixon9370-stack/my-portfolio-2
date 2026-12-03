@@ -5,6 +5,7 @@ const NAV_LINKS = [
   { label: 'Work', href: '#work' },
   { label: 'Brands', href: '#brands' },
   { label: 'About', href: '#about' },
+  { label: 'Services', href: '#services' },
   { label: 'Tools', href: '#tools' },
   { label: 'Process', href: '#process' },
   { label: 'Contact', href: '#contact' },

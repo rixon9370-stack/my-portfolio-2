@@ -95,7 +95,6 @@ function TierSection({ tier, onSelectVideo }) {
 
 export default function WorkSection() {
   const [lightbox, setLightbox] = useState(null)
-  const [preferredQuality, setPreferredQuality] = useState('highest')
 
   return (
     <section id="work" className="section-block work-section">
@@ -123,8 +122,6 @@ export default function WorkSection() {
           tierName={lightbox.tierName}
           playlist={lightbox.playlist}
           currentIndex={lightbox.index}
-          preferredQuality={preferredQuality}
-          onSelectPreferredQuality={setPreferredQuality}
           onChangeIndex={(nextIndex) =>
             setLightbox((prev) =>
               prev ? { ...prev, index: nextIndex } : null,
