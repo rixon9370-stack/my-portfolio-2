@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import './Navbar.css'
 
 const NAV_LINKS = [
-  { label: 'Work', href: '#work' },
   { label: 'Brands', href: '#brands' },
+  { label: 'Work', href: '#work' },
   { label: 'About', href: '#about' },
   { label: 'Services', href: '#services' },
   { label: 'Tools', href: '#tools' },
@@ -18,7 +18,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 36)
+      setScrolled(window.scrollY > 32)
     }
 
     onScroll()
@@ -76,15 +76,23 @@ export default function Navbar() {
 
           <nav className="navbar-links" aria-label="Primary navigation">
             {NAV_LINKS.map((link) => (
-              <a key={link.href} href={link.href} className="navbar-link">
+              <a
+                key={link.href}
+                href={link.href}
+                className="navbar-link animated-link"
+              >
                 {link.label}
               </a>
             ))}
           </nav>
         </div>
 
-        <a href="#contact" className="navbar-cta" onClick={handleLinkClick}>
-          START A PROJECT
+        <a
+          href="#contact"
+          className="btn btn--primary btn--sm navbar-cta"
+          onClick={handleLinkClick}
+        >
+          Start a project
         </a>
       </div>
 

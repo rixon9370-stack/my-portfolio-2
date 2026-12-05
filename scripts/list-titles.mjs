@@ -42,7 +42,7 @@ async function main() {
       const info = await fetchOEmbed(video.id)
       return {
         ID: video.id,
-        Tier: video.tier.toUpperCase(),
+        Tier: (video.tier || video.category || '').toUpperCase(),
         Orientation: video.orientation,
         Crop: video.crop,
         Title: info.title,

@@ -1,3 +1,14 @@
+@keyframes navbar-fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .navbar {
   position: fixed;
   top: 0;
@@ -9,14 +20,17 @@
   align-items: center;
   background-color: transparent;
   border-bottom: 1px solid transparent;
+  animation: navbar-fade-down 0.55s var(--ease-out) 0.24s both;
   transition:
-    background-color 0.25s var(--ease-out),
-    border-color 0.25s var(--ease-out);
+    background-color 0.45s var(--ease-out),
+    border-color 0.45s var(--ease-out);
 }
 
 .navbar--solid {
-  background-color: #0a0a0a;
-  border-bottom-color: var(--hairline);
+  background-color: rgba(10, 10, 10, 0.78);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
 }
 
 .navbar-inner {
@@ -38,48 +52,23 @@
 }
 
 .navbar-link {
-  font-family: var(--font-condensed);
-  font-size: 0.9rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.88);
-  text-decoration: none;
-  padding-block: 0.35rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #e5e5e5;
+  padding-block: 0.3rem;
   white-space: nowrap;
-  transition: color 0.2s ease;
+  transition: color 0.4s var(--ease-out);
 }
 
 .navbar-link:hover {
-  color: var(--text-muted);
+  color: #ffffff;
 }
 
 .navbar-cta {
   position: relative;
   z-index: 105;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.58rem 1.2rem;
-  border-radius: var(--radius);
-  border: 1px solid #ffffff;
-  background-color: transparent;
-  color: #ffffff;
-  font-family: var(--font-condensed);
-  font-size: 0.84rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    background-color 0.2s var(--ease-out),
-    color 0.2s var(--ease-out);
-}
-
-.navbar-cta:hover {
-  background-color: #ffffff;
-  color: #0a0a0a;
 }
 
 .navbar-toggle {
@@ -104,8 +93,8 @@
   height: 1.5px;
   background-color: #ffffff;
   transition:
-    transform 0.25s var(--ease-out),
-    opacity 0.2s ease;
+    transform 0.4s var(--ease-out),
+    opacity 0.4s var(--ease-out);
 }
 
 .navbar-toggle.is-open .navbar-toggle-bar:nth-child(1) {
@@ -144,15 +133,16 @@
 .navbar-mobile-link {
   width: 100%;
   padding-block: 0.7rem;
-  font-family: var(--font-condensed);
-  font-size: 2.1rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   color: #ffffff;
   text-decoration: none;
   border-bottom: 1px solid var(--hairline);
-  transition: color 0.2s ease;
+  transition:
+    color 0.4s var(--ease-out),
+    transform 0.4s var(--ease-out);
 }
 
 .navbar-mobile-link:last-child {
@@ -161,6 +151,7 @@
 
 .navbar-mobile-link:hover {
   color: var(--text-muted);
+  transform: translateX(6px);
 }
 
 @media (max-width: 900px) {
@@ -170,5 +161,11 @@
 
   .navbar-toggle {
     display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar {
+    animation: none;
   }
 }

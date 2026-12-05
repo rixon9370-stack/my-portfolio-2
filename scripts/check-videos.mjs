@@ -9,7 +9,7 @@ async function loadAllEntries() {
   const mod = await import(`${pathToFileURL(DATA_FILE).href}?t=${Date.now()}`)
   const entries = mod.VIDEOS.map((v) => ({
     id: v.id,
-    tier: v.tier,
+    tier: v.tier || v.category,
     orientation: v.orientation,
   }))
 

@@ -12,6 +12,8 @@ export default function Reveal({
   as = 'div',
   className = '',
   delay = 0,
+  scale = false,
+  forceVisible = false,
   style,
   children,
 }) {
@@ -24,37 +26,59 @@ export default function Reveal({
   )
 
   useEffect(() => {
-    if (visible) return undefined
+    if (visible || forceVisible) return undefined
 
     const node = ref.current
     if (!node) return undefined
 
+    const revealIfInOrAboveView = () => {
+      const rect = node.getBoundingClientRect()
+      // Only reveal once the element is laid out (non-zero height) and inside or above viewport
+      if (rect.height > 0 && rect.top <= window.innerHeight + 60) {
+        setVisible(true)
+        return true
+      }
+      return false
+    }
+
+    if (revealIfInOrAboveView()) {
+      return undefined
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (
+            entry.isIntersecting ||
+            (entry.boundingClientRect.height > 0 &&
+              entry.boundingClientRect.top <= window.innerHeight + 60)
+          ) {
             setVisible(true)
             observer.disconnect()
             break
           }
         }
       },
-      { threshold: 0.06, rootMargin: '0px 180px -30px 0px' },
+      { threshold: 0.01, rootMargin: '60px 180px 60px 0px' },
     )
 
     observer.observe(node)
     return () => observer.disconnect()
-  }, [visible])
+  }, [forceVisible, visible])
 
+  const shown = visible || forceVisible
   const Tag = as
-  const classes = ['reveal', visible ? 'is-visible' : '', className]
+  const classes = [
+    'reveal',
+    scale ? 'reveal--scale' : '',
+    shown ? 'is-visible' : '',
+    className,
+  ]
     .filter(Boolean)
     .join(' ')
 
   const mergedStyle =
-    delay > 0 && !visible
-      ? { ...style, transitionDelay: `${delay}ms` }
-      : style
+    delay > 0 ? { ...style, transitionDelay: `${delay}ms` } : style
 
   return (
     <Tag ref={ref} className={classes} style={mergedStyle}>

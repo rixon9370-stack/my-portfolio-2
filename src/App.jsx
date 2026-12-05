@@ -14,8 +14,8 @@ export default function App() {
       <Navbar />
       <main>
         <Hero />
-        <WorkSection />
         <BrandsSection />
+        <WorkSection />
         <AboutSection />
         <ServicesSection />
         <ToolsSection />

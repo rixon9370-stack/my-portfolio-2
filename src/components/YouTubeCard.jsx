@@ -12,6 +12,7 @@ export default function YouTubeCard({
   featured = false,
   eager = false,
   delay = 0,
+  forceVisible = false,
   onSelect,
 }) {
   const triggerRef = useRef(null)
@@ -48,22 +49,18 @@ export default function YouTubeCard({
   return (
     <Reveal
       as="div"
+      scale={true}
+      forceVisible={forceVisible}
       className={cardClasses}
       delay={delay}
       style={hasZoom ? { '--video-zoom': zoom } : undefined}
     >
-      {import.meta.env.DEV && (
-        <span className="video-dev-id" aria-hidden="true">
-          {id}
-        </span>
-      )}
-
       <button
         ref={triggerRef}
         type="button"
         className="video-trigger"
         onClick={() => onSelect?.(id, triggerRef.current)}
-        aria-label={isPortrait ? 'Play vertical video' : 'Play film'}
+        aria-label="Play video"
       >
         <img
           className="video-thumb"

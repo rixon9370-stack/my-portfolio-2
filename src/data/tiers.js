@@ -1,5 +1,6 @@
 /**
- * Production tier definitions.
+ * Showcase category definitions preserving the four studio tiers
+ * with balanced default card counts (6-8) and complete row geometry.
  */
 
 export const TIERS = [
@@ -8,27 +9,39 @@ export const TIERS = [
     index: '01',
     name: 'Cinematic',
     description:
-      'Our highest-end films. Story-led, cinematic and built for flagship launches.',
+      'Made for theatre and big-screen releases. Film-grade visuals, rich detail and a finish built to hold up on the largest screens.',
+    defaultLandscape: 6,
+    defaultPortrait: 0,
+    portraitCols: 4,
   },
   {
     key: 'premium',
     index: '02',
     name: 'Premium',
     description:
-      'Polished commercials and brand videos for launches, promotions and events.',
+      'High-end brand films for campaigns and premium advertising. Polished visuals, strong storytelling and a refined finish.',
+    defaultLandscape: 4,
+    defaultPortrait: 3,
+    portraitCols: 3,
   },
   {
     key: 'standard',
     index: '03',
     name: 'Standard',
     description:
-      'Clean, fast and effective content for everyday brand videos and social.',
+      'Dependable quality for everyday brand needs. Clean, well-finished videos for social media, web and ads at a balanced budget.',
+    defaultLandscape: 3,
+    defaultPortrait: 4,
+    portraitCols: 4,
   },
   {
     key: 'normal',
     index: '04',
     name: 'Normal',
     description:
-      'Simple, quick videos for everyday posts and stories.',
+      'Simple, quick and budget-friendly videos. Ideal for fast promotions and smaller campaigns, delivered at an affordable price.',
+    defaultLandscape: 0,
+    defaultPortrait: 8,
+    portraitCols: 4,
   },
 ]
