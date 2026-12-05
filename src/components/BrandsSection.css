@@ -39,9 +39,17 @@
   justify-content: center;
 }
 
+.brand-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 84%;
+  max-height: 76px;
+}
+
 .brand-logo {
   max-height: 76px;
-  max-width: 84%;
+  max-width: 100%;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -51,9 +59,11 @@
     transform 0.45s var(--ease-out);
 }
 
-.brand-cell:hover .brand-logo {
-  opacity: 1;
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  .brand-cell:hover .brand-logo {
+    opacity: 1;
+    transform: scale(1.04);
+  }
 }
 
 @media (max-width: 1023px) {
@@ -65,6 +75,7 @@
     height: 140px;
   }
 
+  .brand-picture,
   .brand-logo {
     max-height: 62px;
   }
@@ -76,6 +87,7 @@
     padding: 0.85rem;
   }
 
+  .brand-picture,
   .brand-logo {
     max-height: 48px;
   }

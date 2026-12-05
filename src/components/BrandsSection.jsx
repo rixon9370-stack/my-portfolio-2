@@ -4,26 +4,44 @@ import './BrandsSection.css'
 const BRANDS = [
   {
     src: '/assets/logos-white/amana-toyota.png',
+    webp: '/assets/logos-white/amana-toyota.webp',
+    width: 371,
+    height: 152,
     name: 'Amana Toyota',
   },
   {
     src: '/assets/logos-white/lulu-mall.png',
+    webp: '/assets/logos-white/lulu-mall.webp',
+    width: 347,
+    height: 152,
     name: 'LuLu Mall',
   },
   {
     src: '/assets/logos-white/nahdi-mandi.png',
+    webp: '/assets/logos-white/nahdi-mandi.webp',
+    width: 211,
+    height: 152,
     name: 'Nahdi Mandi Restaurant',
   },
   {
     src: '/assets/logos-white/nesto.png',
+    webp: '/assets/logos-white/nesto.webp',
+    width: 376,
+    height: 152,
     name: 'Nesto',
   },
   {
     src: '/assets/logos-white/odyssia.png',
+    webp: '/assets/logos-white/odyssia.webp',
+    width: 238,
+    height: 152,
     name: 'Odyssia',
   },
   {
     src: '/assets/logos-white/rajakumari-group.png',
+    webp: '/assets/logos-white/rajakumari-group.webp',
+    width: 236,
+    height: 152,
     name: 'Rajakumari Group',
   },
 ]
@@ -46,13 +64,18 @@ export default function BrandsSection() {
               className="brand-cell"
               delay={index * 60}
             >
-              <img
-                src={brand.src}
-                alt={brand.name}
-                loading="lazy"
-                decoding="async"
-                className="brand-logo"
-              />
+              <picture className="brand-picture">
+                <source srcSet={brand.webp} type="image/webp" />
+                <img
+                  src={brand.src}
+                  alt={brand.name}
+                  width={brand.width}
+                  height={brand.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="brand-logo"
+                />
+              </picture>
             </Reveal>
           ))}
         </div>

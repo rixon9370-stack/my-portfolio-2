@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 
 function prefersReducedMotion() {
+  if (typeof window === 'undefined') return true
+  if (
+    typeof document !== 'undefined' &&
+    document.documentElement.classList.contains('is-low-end')
+  ) {
+    return true
+  }
   return (
-    typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
@@ -16,6 +22,7 @@ export default function Reveal({
   forceVisible = false,
   style,
   children,
+  ...rest
 }) {
   const ref = useRef(null)
   const [visible, setVisible] = useState(
@@ -81,7 +88,7 @@ export default function Reveal({
     delay > 0 ? { ...style, transitionDelay: `${delay}ms` } : style
 
   return (
-    <Tag ref={ref} className={classes} style={mergedStyle}>
+    <Tag ref={ref} className={classes} style={mergedStyle} {...rest}>
       {children}
     </Tag>
   )

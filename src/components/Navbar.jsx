@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { lockPageScroll } from '../utils/scrollLock'
 import './Navbar.css'
 
 const NAV_LINKS = [
@@ -42,11 +43,11 @@ export default function Navbar() {
       }
     }
 
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockPageScroll()
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('resize', onResize)
     return () => {
-      document.body.style.overflow = ''
+      unlockScroll()
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('resize', onResize)
     }

@@ -31,14 +31,6 @@
   transition: opacity 0.45s var(--ease-out);
 }
 
-.video-card:hover {
-  transform: translateY(-4px);
-}
-
-.video-card:hover::after {
-  opacity: 1;
-}
-
 .video-card--landscape {
   aspect-ratio: 16 / 9;
 }
@@ -56,12 +48,21 @@
   display: block;
   width: 100%;
   height: 100%;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   border-radius: inherit;
   background-color: var(--surface);
   overflow: hidden;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.video-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .video-thumb {
@@ -70,10 +71,6 @@
   height: 100%;
   object-fit: cover;
   transition: transform 0.55s var(--ease-out);
-}
-
-.video-card:hover .video-thumb {
-  transform: scale(1.04);
 }
 
 /* Center-crop 16:9 thumbnail into 9:16 box without black bars or blurred side pillars */
@@ -87,18 +84,10 @@
   transform: translateX(-50%);
 }
 
-.video-card--crop:hover .video-thumb {
-  transform: translateX(-50%) scale(1.04);
-}
-
 /* Cover-scale 16:9 thumbnails that contain baked letterbox/pillarbox edges */
 .video-card--zoom .video-thumb {
   transform: scale(var(--video-zoom, 1));
   transform-origin: 50% 50%;
-}
-
-.video-card--zoom:hover .video-thumb {
-  transform: scale(calc(var(--video-zoom, 1) * 1.04));
 }
 
 /* Brightness lift via scrim opacity fade (transform + opacity only) */
@@ -109,10 +98,6 @@
   opacity: 0.22;
   transition: opacity 0.45s var(--ease-out);
   pointer-events: none;
-}
-
-.video-card:hover .video-scrim {
-  opacity: 0.04;
 }
 
 /* Unified play button: identical size, center position and style on every tile */
@@ -148,25 +133,51 @@
   pointer-events: none;
 }
 
-.video-card:hover .video-play {
-  transform: translate(-50%, -50%) scale(1.1);
-  background-color: #ffffff;
-  border-color: #ffffff;
-  color: #0a0a0a;
-}
-
-.video-card:hover .video-play::after {
-  animation: play-ring-pulse 1.2s var(--ease-out) infinite;
-}
-
 .video-play-icon {
   width: 22px;
   height: 22px;
   margin-left: 2px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .video-card:hover {
+    transform: translateY(-4px);
+  }
+
+  .video-card:hover::after {
+    opacity: 1;
+  }
+
+  .video-card:hover .video-thumb {
+    transform: scale(1.04);
+  }
+
+  .video-card--crop:hover .video-thumb {
+    transform: translateX(-50%) scale(1.04);
+  }
+
+  .video-card--zoom:hover .video-thumb {
+    transform: scale(calc(var(--video-zoom, 1) * 1.04));
+  }
+
+  .video-card:hover .video-scrim {
+    opacity: 0.04;
+  }
+
+  .video-card:hover .video-play {
+    transform: translate(-50%, -50%) scale(1.1);
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: #0a0a0a;
+  }
+
+  .video-card:hover .video-play::after {
+    animation: play-ring-pulse 1.2s var(--ease-out) infinite;
+  }
+}
+
 @media (max-width: 639px) {
-  /* Uniform smaller play button across all mobile tiles */
+  /* Uniform smaller play button across all mobile tiles (>= 44px) */
   .video-play {
     width: 46px;
     height: 46px;
@@ -176,6 +187,10 @@
     width: 18px;
     height: 18px;
   }
+}
+
+html.is-low-end .video-play::after {
+  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

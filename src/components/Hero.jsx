@@ -1,21 +1,53 @@
 import { useState } from 'react'
 import './Hero.css'
 
+function shouldPlayHeroVideo() {
+  if (typeof window === 'undefined') return false
+  if (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return false
+  }
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection
+  if (conn?.saveData) return false
+  if (conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g') {
+    return false
+  }
+  return true
+}
+
 export default function Hero() {
+  const [allowVideo] = useState(shouldPlayHeroVideo)
+  const [videoReady, setVideoReady] = useState(false)
   const [videoFailed, setVideoFailed] = useState(false)
 
   return (
     <section id="hero" className="hero">
-      {!videoFailed && (
+      <img
+        className="hero-poster"
+        src="/assets/hero-poster.webp"
+        alt=""
+        width={1280}
+        height={720}
+        decoding="async"
+        fetchPriority="high"
+        aria-hidden="true"
+      />
+
+      {allowVideo && !videoFailed && (
         <video
-          className="hero-video"
+          className={`hero-video ${videoReady ? 'is-ready' : ''}`}
           src="/assets/hero.mp4"
+          poster="/assets/hero-poster.webp"
           autoPlay
           muted
           loop
           playsInline
           preload="metadata"
           aria-hidden="true"
+          onCanPlay={() => setVideoReady(true)}
+          onPlaying={() => setVideoReady(true)}
           onError={() => setVideoFailed(true)}
         />
       )}

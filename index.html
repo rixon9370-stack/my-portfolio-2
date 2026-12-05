@@ -2,17 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>AI Videos Studio | AI Brand Films &amp; Commercial Production</title>
     <meta
       name="description"
       content="We produce AI-generated brand films, commercials, music, 3D motion graphics, poster design and voice-overs for national and international brands."
     />
     <meta name="theme-color" content="#0a0a0a" />
+    <link rel="canonical" href="https://ai-videos-studio.vercel.app/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="AI Videos Studio" />
+    <meta property="og:url" content="https://ai-videos-studio.vercel.app/" />
     <meta
       property="og:title"
       content="AI Videos Studio | AI Brand Films &amp; Commercial Production"
@@ -21,7 +26,10 @@
       property="og:description"
       content="We produce AI-generated brand films, commercials, music, 3D motion graphics, poster design and voice-overs for national and international brands."
     />
-    <meta property="og:image" content="/og-image.png" />
+    <meta
+      property="og:image"
+      content="https://ai-videos-studio.vercel.app/og-image.png"
+    />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
@@ -39,18 +47,45 @@
       name="twitter:description"
       content="We produce AI-generated brand films, commercials, music, 3D motion graphics, poster design and voice-overs for national and international brands."
     />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta
+      name="twitter:image"
+      content="https://ai-videos-studio.vercel.app/og-image.png"
+    />
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <!-- Google Fonts: Anton, Oswald & Inter Tight -->
+    <!-- Preload critical hero visual & preconnect third-party media origins -->
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/hero-poster.webp"
+      type="image/webp"
+      fetchpriority="high"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
+    <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin />
+
+    <!-- Non-blocking Google Fonts (Anton + Inter Tight) -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700&display=swap"
     />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700&display=swap"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

@@ -15,7 +15,8 @@
   left: 0;
   right: 0;
   z-index: 100;
-  height: var(--nav-height);
+  min-height: var(--nav-height);
+  padding-top: env(safe-area-inset-top, 0px);
   display: flex;
   align-items: center;
   background-color: transparent;
@@ -27,10 +28,16 @@
 }
 
 .navbar--solid {
-  background-color: rgba(10, 10, 10, 0.78);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background-color: rgba(10, 10, 10, 0.86);
   border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:not(.is-low-end) .navbar--solid {
+    background-color: rgba(10, 10, 10, 0.78);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
 }
 
 .navbar-inner {
@@ -62,8 +69,10 @@
   transition: color 0.4s var(--ease-out);
 }
 
-.navbar-link:hover {
-  color: #ffffff;
+@media (hover: hover) and (pointer: fine) {
+  .navbar-link:hover {
+    color: #ffffff;
+  }
 }
 
 .navbar-cta {
@@ -112,11 +121,16 @@
 .navbar-mobile {
   position: fixed;
   inset: 0;
+  height: 100vh;
+  height: 100dvh;
   z-index: 95;
   background-color: #0a0a0a;
   display: flex;
   align-items: center;
-  padding-top: var(--nav-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: calc(var(--nav-height) + env(safe-area-inset-top, 0px));
+  padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px));
 }
 
 .navbar-mobile[hidden] {
@@ -132,6 +146,7 @@
 
 .navbar-mobile-link {
   width: 100%;
+  min-height: 44px;
   padding-block: 0.7rem;
   font-family: var(--font-sans);
   font-size: 1.85rem;
@@ -149,9 +164,11 @@
   border-bottom: 0;
 }
 
-.navbar-mobile-link:hover {
-  color: var(--text-muted);
-  transform: translateX(6px);
+@media (hover: hover) and (pointer: fine) {
+  .navbar-mobile-link:hover {
+    color: var(--text-muted);
+    transform: translateX(6px);
+  }
 }
 
 @media (max-width: 900px) {

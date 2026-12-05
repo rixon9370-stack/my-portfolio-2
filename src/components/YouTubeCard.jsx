@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { preloadYouTubeIframeAPI } from '../utils/youtubeApi'
 import Reveal from './Reveal'
 import './YouTubeCard.css'
 
@@ -22,6 +23,12 @@ export default function YouTubeCard({
   const hasZoom = !crop && zoom > 1
   const thumbVariant = THUMB_SIZES[thumbIndex]
   const thumbUrl = `https://i.ytimg.com/vi/${id}/${thumbVariant}.jpg`
+  const webpSrcSet = `https://i.ytimg.com/vi_webp/${id}/mqdefault.webp 320w, https://i.ytimg.com/vi_webp/${id}/maxresdefault.webp 1280w`
+  const sizes = isPortrait
+    ? '(max-width: 767px) 150vw, 85vw'
+    : featured
+      ? '(max-width: 767px) 94vw, 96vw'
+      : '(max-width: 767px) 94vw, 48vw'
 
   const advanceThumbnail = useCallback(() => {
     setThumbIndex((prev) =>
@@ -59,18 +66,28 @@ export default function YouTubeCard({
         ref={triggerRef}
         type="button"
         className="video-trigger"
+        onPointerEnter={preloadYouTubeIframeAPI}
+        onTouchStart={preloadYouTubeIframeAPI}
         onClick={() => onSelect?.(id, triggerRef.current)}
         aria-label="Play video"
       >
-        <img
-          className="video-thumb"
-          src={thumbUrl}
-          alt=""
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          onError={advanceThumbnail}
-          onLoad={handleImageLoad}
-        />
+        <picture className="video-picture">
+          {thumbIndex === 0 && (
+            <source type="image/webp" srcSet={webpSrcSet} sizes={sizes} />
+          )}
+          <img
+            className="video-thumb"
+            src={thumbUrl}
+            alt=""
+            width={1280}
+            height={720}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={eager ? 'high' : undefined}
+            onError={advanceThumbnail}
+            onLoad={handleImageLoad}
+          />
+        </picture>
         <span className="video-scrim" aria-hidden="true" />
         <span className="video-play" aria-hidden="true">
           <svg

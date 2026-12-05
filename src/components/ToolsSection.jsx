@@ -45,12 +45,11 @@ export default function ToolsSection() {
           </p>
         </Reveal>
 
-        <div className="tools-tags" role="list" aria-label="AI production tools">
+        <ul className="tools-tags" aria-label="AI production tools">
           {TOOLS.map((tool, index) => (
             <Reveal
               key={tool.name}
-              as="span"
-              role="listitem"
+              as="li"
               className="tool-tag"
               delay={index * 45}
             >
@@ -59,7 +58,7 @@ export default function ToolsSection() {
               <span className="tool-tag-role">{tool.role}</span>
             </Reveal>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   )

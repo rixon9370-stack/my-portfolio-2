@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { normalizeVideoId, openAsLandscape } from '../data/videos'
-import { loadYouTubeIframeAPI } from '../utils/youtubeApi'
+import { lockPageScroll } from '../utils/scrollLock'
+import { getReadyYouTubeAPI, loadYouTubeIframeAPI } from '../utils/youtubeApi'
 import './VideoLightbox.css'
 
 const OPEN_AS_LANDSCAPE_IDS = new Set(
   openAsLandscape.map((entry) => normalizeVideoId(entry)).filter(Boolean),
 )
 
-const THUMB_SIZES = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault']
+// Pure 16:9 thumbnail variants first (avoids 4:3 letterbox bars on sd/hq)
+const WEBP_POSTER_VARIANTS = ['maxresdefault', 'mqdefault']
+const JPG_FALLBACK_VARIANTS = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault']
+const LOAD_TIMEOUT_MS = 8500
 
 function formatTime(seconds) {
   const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
@@ -97,29 +101,78 @@ function IconVolume({ muted }) {
   )
 }
 
-function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
+function destroyPlayerInstance(player) {
+  if (!player) return
+  try {
+    player.pauseVideo?.()
+  } catch {
+    // Ignore pause errors during teardown
+  }
+  try {
+    player.stopVideo?.()
+  } catch {
+    // Ignore stop errors during teardown
+  }
+  try {
+    player.destroy?.()
+  } catch {
+    // Ignore destroy errors during teardown
+  }
+}
+
+function LightboxStagePlayer({
+  video,
+  isPortraitFrame,
+  hasMultiple,
+  onNext,
+  registerShortcuts,
+}) {
   const mountRef = useRef(null)
   const playerRef = useRef(null)
   const progressTrackRef = useRef(null)
   const isDraggingRef = useRef(false)
+  const stageTapRef = useRef(null)
+  const pendingPlayRef = useRef(true)
+  const hasUserUnmutedRef = useRef(false)
+  const revealDelayRef = useRef(null)
+  const loadTimeoutRef = useRef(null)
 
-  const [thumbIndex, setThumbIndex] = useState(0)
+  const [attemptKey, setAttemptKey] = useState(0)
+  const [posterStep, setPosterStep] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [hasStarted, setHasStarted] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [isMuted, setIsMuted] = useState(false)
+  const [isMuted, setIsMuted] = useState(true)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [bufferedRatio, setBufferedRatio] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const [hasError, setHasError] = useState(false)
+  const [hasTimedOut, setHasTimedOut] = useState(false)
 
-  const thumbUrl = `https://i.ytimg.com/vi/${video.id}/${THUMB_SIZES[thumbIndex]}.jpg`
+  const totalFallbackSteps = WEBP_POSTER_VARIANTS.length + JPG_FALLBACK_VARIANTS.length
+  const posterUrl =
+    posterStep < WEBP_POSTER_VARIANTS.length
+      ? `https://i.ytimg.com/vi_webp/${video.id}/${WEBP_POSTER_VARIANTS[posterStep]}.webp`
+      : `https://i.ytimg.com/vi/${video.id}/${
+          JPG_FALLBACK_VARIANTS[posterStep - WEBP_POSTER_VARIANTS.length]
+        }.jpg`
 
-  const advanceThumbnail = useCallback(() => {
-    setThumbIndex((prev) =>
-      prev + 1 < THUMB_SIZES.length ? prev + 1 : prev,
+  const advancePoster = useCallback(() => {
+    setPosterStep((prev) =>
+      prev + 1 < totalFallbackSteps ? prev + 1 : prev,
     )
+  }, [totalFallbackSteps])
+
+  const clearTimers = useCallback(() => {
+    if (revealDelayRef.current) {
+      window.clearTimeout(revealDelayRef.current)
+      revealDelayRef.current = null
+    }
+    if (loadTimeoutRef.current) {
+      window.clearTimeout(loadTimeoutRef.current)
+      loadTimeoutRef.current = null
+    }
   }, [])
 
   useEffect(() => {
@@ -128,121 +181,191 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
 
     let cancelled = false
     let localPlayer = null
+    pendingPlayRef.current = true
+    hasUserUnmutedRef.current = false
+
+    const scheduleLoadTimeout = () => {
+      if (loadTimeoutRef.current) window.clearTimeout(loadTimeoutRef.current)
+      loadTimeoutRef.current = window.setTimeout(() => {
+        if (cancelled) return
+        setIsLoading(false)
+        setIsPlaying(false)
+        setHasTimedOut(true)
+      }, LOAD_TIMEOUT_MS)
+    }
 
     const configureIframe = (targetPlayer) => {
       const iframe = targetPlayer?.getIframe?.()
       if (iframe) {
+        iframe.setAttribute('title', 'Embedded brand showcase video')
         iframe.setAttribute(
           'allow',
           'autoplay; encrypted-media; picture-in-picture',
         )
         iframe.setAttribute('tabindex', '-1')
+        iframe.setAttribute('playsinline', '')
         iframe.style.pointerEvents = 'none'
         iframe.classList.add('lightbox-iframe')
       }
     }
 
-    loadYouTubeIframeAPI()
-      .then((YT) => {
-        if (cancelled) return
+    const createPlayer = (YT) => {
+      if (cancelled) return
 
-        const host = document.createElement('div')
-        container.replaceChildren(host)
+      const host = document.createElement('div')
+      container.replaceChildren(host)
 
-        localPlayer = new YT.Player(host, {
-          host: 'https://www.youtube-nocookie.com',
-          videoId: video.id,
-          playerVars: {
-            autoplay: 1,
-            controls: 0,
-            modestbranding: 1,
-            rel: 0,
-            iv_load_policy: 3,
-            disablekb: 1,
-            fs: 0,
-            playsinline: 1,
+      const playerVars = {
+        autoplay: 1,
+        mute: 1,
+        controls: 0,
+        modestbranding: 1,
+        rel: 0,
+        iv_load_policy: 3,
+        disablekb: 1,
+        fs: 0,
+        playsinline: 1,
+        enablejsapi: 1,
+      }
+      if (typeof window !== 'undefined' && window.location?.origin) {
+        playerVars.origin = window.location.origin
+      }
+
+      scheduleLoadTimeout()
+
+      localPlayer = new YT.Player(host, {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: video.id,
+        playerVars,
+        events: {
+          onReady: (event) => {
+            if (cancelled) return
+            configureIframe(event.target)
+            const d = Number(event.target.getDuration?.() || 0)
+            if (Number.isFinite(d) && d > 0) setDuration(d)
+
+            if (!hasUserUnmutedRef.current) {
+              try {
+                event.target.mute?.()
+                setIsMuted(true)
+              } catch {
+                // Ignore mute error
+              }
+            }
+
+            if (pendingPlayRef.current) {
+              const readyState = event.target.getPlayerState?.()
+              if (readyState !== 1 && readyState !== 3) {
+                try {
+                  event.target.playVideo?.()
+                } catch {
+                  // Handled by autoplay/retry timer
+                }
+              }
+            }
           },
-          events: {
-            onReady: (event) => {
-              if (cancelled) return
-              configureIframe(event.target)
+          onStateChange: (event) => {
+            if (cancelled) return
+            const state = event.data
+
+            if (state === 1) {
+              if (loadTimeoutRef.current) {
+                window.clearTimeout(loadTimeoutRef.current)
+                loadTimeoutRef.current = null
+              }
+              setHasTimedOut(false)
+              setHasError(false)
+              setIsLoading(false)
+              setIsPlaying(true)
+
               const d = Number(event.target.getDuration?.() || 0)
               if (Number.isFinite(d) && d > 0) setDuration(d)
-              if (typeof event.target.isMuted === 'function') {
-                setIsMuted(Boolean(event.target.isMuted()))
-              }
-              try {
-                event.target.playVideo?.()
-              } catch {
-                // Handled by autoplay
-              }
-            },
-            onStateChange: (event) => {
-              if (cancelled) return
-              const state = event.data
-              if (state === 1) {
-                setIsLoading(false)
-                setHasStarted(true)
-                setIsPlaying(true)
-                const d = Number(event.target.getDuration?.() || 0)
-                if (Number.isFinite(d) && d > 0) setDuration(d)
-              } else if (state === 2) {
-                setIsLoading(false)
-                setIsPlaying(false)
-              } else if (state === 3) {
-                setIsLoading(true)
-              } else if (state === 0) {
-                // Immediately rewind and loop before YouTube can display its end screen
-                try {
-                  event.target.seekTo?.(0, true)
-                  event.target.playVideo?.()
-                  setCurrentTime(0)
-                  setIsPlaying(true)
-                } catch {
-                  setIsPlaying(false)
-                }
-              } else if (state === 5) {
-                setIsLoading(false)
-              }
-            },
-            onError: () => {
-              if (!cancelled) {
-                setIsLoading(false)
-                setHasError(true)
-                setIsPlaying(false)
-              }
-            },
-          },
-        })
 
-        configureIframe(localPlayer)
-        playerRef.current = localPlayer
+              // Briefly shield initial t=0 frame while YouTube header UI hides outside crop
+              if (!revealDelayRef.current) {
+                revealDelayRef.current = window.setTimeout(() => {
+                  if (!cancelled) setHasStarted(true)
+                }, 180)
+              }
+            } else if (state === 2) {
+              if (loadTimeoutRef.current) {
+                window.clearTimeout(loadTimeoutRef.current)
+                loadTimeoutRef.current = null
+              }
+              setIsLoading(false)
+              setIsPlaying(false)
+            } else if (state === 3) {
+              setIsLoading(true)
+              scheduleLoadTimeout()
+            } else if (state === 0) {
+              // Seamless loop without showing YouTube end-screen recommendations
+              try {
+                event.target.seekTo?.(0, true)
+                event.target.playVideo?.()
+                setCurrentTime(0)
+                setIsPlaying(true)
+              } catch {
+                setIsPlaying(false)
+              }
+            } else if (state === 5) {
+              if (pendingPlayRef.current) {
+                try {
+                  event.target.mute?.()
+                  event.target.playVideo?.()
+                } catch {
+                  setIsLoading(false)
+                }
+              } else {
+                setIsLoading(false)
+              }
+            }
+          },
+          onError: () => {
+            if (!cancelled) {
+              clearTimers()
+              setIsLoading(false)
+              setHasError(true)
+              setIsPlaying(false)
+            }
+          },
+        },
       })
-      .catch(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-          setHasError(true)
-          setIsPlaying(false)
-        }
-      })
+
+      configureIframe(localPlayer)
+      playerRef.current = localPlayer
+    }
+
+    const readyYT = getReadyYouTubeAPI()
+    if (readyYT) {
+      createPlayer(readyYT)
+    } else {
+      scheduleLoadTimeout()
+      loadYouTubeIframeAPI()
+        .then((YT) => {
+          createPlayer(YT)
+        })
+        .catch(() => {
+          if (!cancelled) {
+            clearTimers()
+            setIsLoading(false)
+            setHasError(true)
+            setIsPlaying(false)
+          }
+        })
+    }
 
     return () => {
       cancelled = true
-      if (localPlayer && typeof localPlayer.destroy === 'function') {
-        try {
-          localPlayer.destroy()
-        } catch {
-          // Ignore teardown errors
-        }
-      }
+      clearTimers()
+      destroyPlayerInstance(localPlayer || playerRef.current)
       playerRef.current = null
       container.replaceChildren()
     }
-  }, [video.id])
+  }, [attemptKey, clearTimers, video.id])
 
-  // Poll progress every 120ms; seamlessly loop just before the end so no YouTube end screen ever shows
+  // Poll progress cleanly at 120ms to sync time, buffered bar, mute status, and loop point
   useEffect(() => {
-    if (hasError) return undefined
+    if (hasError || hasTimedOut) return undefined
 
     const interval = window.setInterval(() => {
       const player = playerRef.current
@@ -251,12 +374,13 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
         const d = Number(player.getDuration?.() || 0)
         if (Number.isFinite(d) && d > 0) setDuration(d)
 
+        const state = player.getPlayerState?.()
         const t = Number(player.getCurrentTime?.() || 0)
         if (
           !isDraggingRef.current &&
           d > 1.5 &&
           t >= d - 0.35 &&
-          player.getPlayerState?.() === 1
+          state === 1
         ) {
           player.seekTo?.(0, true)
           setCurrentTime(0)
@@ -278,20 +402,64 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
     }, 120)
 
     return () => window.clearInterval(interval)
-  }, [hasError])
+  }, [hasError, hasTimedOut])
 
+  const handleRetry = useCallback(() => {
+    clearTimers()
+    destroyPlayerInstance(playerRef.current)
+    playerRef.current = null
+    setHasError(false)
+    setHasTimedOut(false)
+    setHasStarted(false)
+    setIsPlaying(false)
+    setIsLoading(true)
+    setCurrentTime(0)
+    setAttemptKey((prev) => prev + 1)
+  }, [clearTimers])
+
+  // Read player.getPlayerState() directly so play/pause never drifts out of sync
   const togglePlay = useCallback(() => {
+    if (hasError || hasTimedOut) {
+      handleRetry()
+      return
+    }
     const player = playerRef.current
-    if (!player) return
+    if (!player) {
+      pendingPlayRef.current = !pendingPlayRef.current
+      return
+    }
     try {
       const state = player.getPlayerState?.()
-      if (state === 1) {
+      if (state === 1 || state === 3) {
+        pendingPlayRef.current = false
         player.pauseVideo?.()
         setIsPlaying(false)
+        setIsLoading(false)
       } else {
+        pendingPlayRef.current = true
+        if (!hasUserUnmutedRef.current && player.isMuted?.() === false) {
+          // Leave existing unmute state if already unmuted
+        } else if (!hasUserUnmutedRef.current) {
+          player.mute?.()
+        }
         player.playVideo?.()
-        setIsPlaying(true)
+        if (state === -1 || state === 5) {
+          setIsLoading(true)
+        }
       }
+    } catch {
+      // Ignore while initializing
+    }
+  }, [handleRetry, hasError, hasTimedOut])
+
+  const handleUnmute = useCallback(() => {
+    const player = playerRef.current
+    hasUserUnmutedRef.current = true
+    if (!player) return
+    try {
+      player.unMute?.()
+      player.setVolume?.(100)
+      setIsMuted(false)
     } catch {
       // Ignore while initializing
     }
@@ -302,7 +470,9 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
     if (!player) return
     try {
       if (player.isMuted?.()) {
+        hasUserUnmutedRef.current = true
         player.unMute?.()
+        player.setVolume?.(100)
         setIsMuted(false)
       } else {
         player.mute?.()
@@ -313,10 +483,16 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
     }
   }, [])
 
+  const stopAndDestroy = useCallback(() => {
+    clearTimers()
+    destroyPlayerInstance(playerRef.current)
+    playerRef.current = null
+  }, [clearTimers])
+
   useEffect(() => {
-    registerShortcuts?.({ togglePlay, toggleMute })
+    registerShortcuts?.({ togglePlay, toggleMute, stopAndDestroy })
     return () => registerShortcuts?.(null)
-  }, [registerShortcuts, toggleMute, togglePlay])
+  }, [registerShortcuts, stopAndDestroy, toggleMute, togglePlay])
 
   const getRatioFromPointer = (clientX) => {
     const track = progressTrackRef.current
@@ -341,7 +517,7 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
     }
   }
 
-  const handlePointerDown = (event) => {
+  const handleProgressPointerDown = (event) => {
     event.preventDefault()
     event.stopPropagation()
     event.currentTarget.setPointerCapture?.(event.pointerId)
@@ -353,15 +529,16 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
     commitSeekRatio(ratio)
   }
 
-  const handlePointerMove = (event) => {
+  const handleProgressPointerMove = (event) => {
     if (!isDraggingRef.current) return
     const ratio = getRatioFromPointer(event.clientX)
     const total = Number(playerRef.current?.getDuration?.() || duration || 0)
     if (total > 0) setCurrentTime(ratio * total)
   }
 
-  const handlePointerUp = (event) => {
+  const handleProgressPointerUp = (event) => {
     if (!isDraggingRef.current) return
+    event.stopPropagation()
     isDraggingRef.current = false
     setIsDragging(false)
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
@@ -369,6 +546,26 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
     }
     const ratio = getRatioFromPointer(event.clientX)
     commitSeekRatio(ratio)
+  }
+
+  const handleStagePointerDown = (event) => {
+    if (event.button > 0) return
+    stageTapRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    }
+  }
+
+  const handleStagePointerUp = (event) => {
+    const start = stageTapRef.current
+    stageTapRef.current = null
+    if (!start || start.pointerId !== event.pointerId) return
+    const dx = event.clientX - start.x
+    const dy = event.clientY - start.y
+    if (Math.hypot(dx, dy) < 10) {
+      togglePlay()
+    }
   }
 
   const handleProgressKeyDown = (event) => {
@@ -395,90 +592,124 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
     duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0
   const bufferedPercent = Math.min(100, Math.max(playedPercent, bufferedRatio * 100))
 
-  // Oversize the iframe cleanly so YouTube title headers and bottom branding strip sit outside overflow: hidden
-  const scaleFactor = Number(video.playerScale) > 1 ? Number(video.playerScale) : 1.28
-  const showCenterPlay = !hasError && (!isPlaying || isLoading)
+  // Oversize scaleFactor crops YouTube top channel bar & bottom controls cleanly via overflow: hidden
+  const scaleFactor = Number(video.playerScale) > 1.38 ? Number(video.playerScale) : 1.38
   const posterZoom = Number(video.zoom) > 1 ? Number(video.zoom) : 1
+  const isPausedView = hasStarted && !isPlaying && !isLoading
+  const showPosterCover = !hasStarted || isPausedView
+  const showRetryOverlay = hasError || hasTimedOut
+  const showUnmutePill = hasStarted && isMuted && !isLoading && !showRetryOverlay
 
   return (
     <div
       className="lightbox-frame"
       onContextMenu={(event) => event.preventDefault()}
     >
-      {hasError ? (
-        <div className="lightbox-error">
-          <p className="lightbox-error-text">Unable to load this film</p>
-          <button
-            type="button"
-            className="btn btn--secondary btn--sm"
-            onClick={onNext}
-          >
-            Next video
-          </button>
+      {showRetryOverlay ? (
+        <div className="lightbox-error" role="status">
+          <img
+            className="lightbox-poster-img lightbox-error-bg"
+            src={posterUrl}
+            alt=""
+            style={posterZoom > 1 ? { transform: `scale(${posterZoom})` } : undefined}
+            onError={advancePoster}
+            onLoad={(e) => {
+              if (e.currentTarget.naturalWidth <= 120) advancePoster()
+            }}
+          />
+          <div className="lightbox-error-scrim" aria-hidden="true" />
+          <div className="lightbox-error-content">
+            <p className="lightbox-error-text">
+              {hasTimedOut
+                ? 'Video is taking a moment. Tap to retry'
+                : 'Unable to load this film right now'}
+            </p>
+            <div className="lightbox-error-actions">
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                onClick={handleRetry}
+              >
+                Tap to retry
+              </button>
+              {hasMultiple && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={onNext}
+                >
+                  Next video
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       ) : (
         <div className="lightbox-stage">
           <div
             ref={mountRef}
-            className="lightbox-player-mount"
-            style={{
-              width: `${scaleFactor * 100}%`,
-              height: `${scaleFactor * 100}%`,
-            }}
+            className={`lightbox-player-mount ${
+              isPortraitFrame
+                ? 'lightbox-player-mount--portrait'
+                : 'lightbox-player-mount--landscape'
+            }`}
+            style={{ '--yt-scale': scaleFactor }}
           />
 
-          {/* Matching edge masks hide residual top/bottom corner watermarks */}
-          <div className="lightbox-edge-mask lightbox-edge-mask--top" aria-hidden="true" />
-          <div className="lightbox-edge-mask lightbox-edge-mask--bottom" aria-hidden="true" />
-
-          {/* Thumbnail poster hides embed initialization chrome cleanly until playback starts */}
-          {!hasStarted && (
-            <div className="lightbox-poster" aria-hidden="true">
+          {/* Opaque poster hides init transition and paused YouTube suggestions cleanly */}
+          {showPosterCover && (
+            <div
+              className={`lightbox-poster ${isPausedView ? 'is-paused' : ''}`}
+              aria-hidden="true"
+            >
               <img
                 className="lightbox-poster-img"
-                src={thumbUrl}
+                src={posterUrl}
                 alt=""
                 style={posterZoom > 1 ? { transform: `scale(${posterZoom})` } : undefined}
-                onError={advanceThumbnail}
+                onError={advancePoster}
                 onLoad={(e) => {
-                  if (e.currentTarget.naturalWidth <= 120) advanceThumbnail()
+                  if (e.currentTarget.naturalWidth <= 120) advancePoster()
                 }}
               />
+              {isPausedView && <div className="lightbox-pause-scrim" />}
             </div>
           )}
 
-          {/* Scrim masks paused YouTube suggestions cleanly while centered icon signals resume */}
-          {hasStarted && !isPlaying && (
-            <div className="lightbox-pause-veil" aria-hidden="true" />
-          )}
-
-          {/* Full-frame non-YouTube tap target blocking clicks and right-click menu on the iframe */}
-          <button
-            type="button"
+          {/* Stage tap catcher handles quick play/pause without double-firing on swipes */}
+          <div
             className="lightbox-tap-overlay"
-            onClick={togglePlay}
+            onPointerDown={handleStagePointerDown}
+            onPointerUp={handleStagePointerUp}
+            onPointerCancel={() => {
+              stageTapRef.current = null
+            }}
             onContextMenu={(event) => event.preventDefault()}
-            aria-label={isPlaying ? 'Pause video' : 'Play video'}
-            title={isPlaying ? 'Pause' : 'Play'}
           />
 
-          <button
-            type="button"
-            className={`lightbox-center-btn ${showCenterPlay ? 'is-visible' : ''}`}
-            onClick={togglePlay}
-            onContextMenu={(event) => event.preventDefault()}
-            aria-label={isPlaying ? 'Pause video' : 'Play video'}
-            title={isPlaying ? 'Pause' : 'Play'}
-            tabIndex={showCenterPlay ? 0 : -1}
-          >
-            {isLoading ? (
+          {isLoading && (
+            <div
+              className="lightbox-loading"
+              role="status"
+              aria-label="Loading video"
+            >
               <span className="lightbox-spinner" aria-hidden="true" />
-            ) : (
-              <IconPlay />
-            )}
-          </button>
+            </div>
+          )}
 
-          {/* Minimal monochrome studio controls overlaid cleanly at the bottom */}
+          {showUnmutePill && (
+            <button
+              type="button"
+              className="lightbox-unmute-pill"
+              onClick={handleUnmute}
+              aria-label="Tap for sound"
+            >
+              <IconVolume muted={true} />
+              <span>Tap for sound</span>
+            </button>
+          )}
+
+          {/* Minimal monochrome studio controls docked cleanly at the bottom */}
           <div
             className="lightbox-controls"
             onContextMenu={(event) => event.preventDefault()}
@@ -487,7 +718,7 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
               type="button"
               className="lightbox-ctrl-play"
               onClick={togglePlay}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
+              aria-label={isPlaying ? 'Pause video' : 'Play video'}
               title={isPlaying ? 'Pause' : 'Play'}
             >
               {isPlaying ? <IconPause /> : <IconPlay />}
@@ -506,10 +737,10 @@ function LightboxStagePlayer({ video, onNext, registerShortcuts }) {
               aria-valuemin={0}
               aria-valuemax={Math.round(duration)}
               aria-valuenow={Math.round(currentTime)}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
+              onPointerDown={handleProgressPointerDown}
+              onPointerMove={handleProgressPointerMove}
+              onPointerUp={handleProgressPointerUp}
+              onPointerCancel={handleProgressPointerUp}
               onKeyDown={handleProgressKeyDown}
             >
               <div className="lightbox-progress-track">
@@ -576,6 +807,8 @@ export default function VideoLightbox({
 
   const requestClose = useCallback(() => {
     if (isClosing) return
+    shortcutsRef.current?.stopAndDestroy?.()
+
     const reduced =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -589,7 +822,7 @@ export default function VideoLightbox({
     setIsClosing(true)
     closeTimerRef.current = window.setTimeout(() => {
       onClose()
-    }, 380)
+    }, 280)
   }, [isClosing, onClose])
 
   useEffect(() => {
@@ -610,20 +843,13 @@ export default function VideoLightbox({
     shortcutsRef.current = api
   }, [])
 
-  // Lock page scroll while preserving scroll position, move focus into dialog, restore on close
+  // Lock page scroll reliably on iOS Safari / WebViews, focus dialog, restore on unmount
   useEffect(() => {
-    const savedScrollY = window.scrollY
-    const prevHtmlOverflow = document.documentElement.style.overflow
-    const prevBodyOverflow = document.body.style.overflow
-
-    document.documentElement.style.overflow = 'hidden'
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockPageScroll()
     dialogRef.current?.focus({ preventScroll: true })
 
     return () => {
-      document.documentElement.style.overflow = prevHtmlOverflow
-      document.body.style.overflow = prevBodyOverflow
-      window.scrollTo({ top: savedScrollY, behavior: 'instant' })
+      unlockScroll()
       if (
         returnFocusRef.current &&
         typeof returnFocusRef.current.focus === 'function'
@@ -696,7 +922,11 @@ export default function VideoLightbox({
   }
 
   const handleTouchStart = (event) => {
-    if (event.target.closest('.lightbox-controls')) {
+    if (
+      event.target.closest(
+        '.lightbox-controls, .lightbox-unmute-pill, .lightbox-error, button',
+      )
+    ) {
       touchStartRef.current = null
       return
     }
@@ -737,7 +967,9 @@ export default function VideoLightbox({
     >
       <div
         className={`lightbox-stage-col ${
-          isPortraitFrame ? 'lightbox-stage-col--portrait' : 'lightbox-stage-col--landscape'
+          isPortraitFrame
+            ? 'lightbox-stage-col--portrait'
+            : 'lightbox-stage-col--landscape'
         }`}
       >
         <div className="lightbox-header">
@@ -808,6 +1040,8 @@ export default function VideoLightbox({
           <LightboxStagePlayer
             key={currentVideo.id}
             video={currentVideo}
+            isPortraitFrame={isPortraitFrame}
+            hasMultiple={total > 1}
             onNext={goNext}
             registerShortcuts={handleRegisterShortcuts}
           />
