@@ -21,8 +21,9 @@ export const TIERS = [
     description:
       'High-end brand films for campaigns and premium advertising. Polished visuals, strong storytelling and a refined finish.',
     defaultLandscape: 4,
-    defaultPortrait: 3,
-    portraitCols: 3,
+    defaultPortrait: 4,
+    defaultPortraitCols: 4,
+    extraPortraitCols: 3,
   },
   {
     key: 'standard',
@@ -31,8 +32,9 @@ export const TIERS = [
     description:
       'Dependable quality for everyday brand needs. Clean, well-finished videos for social media, web and ads at a balanced budget.',
     defaultLandscape: 3,
-    defaultPortrait: 4,
-    portraitCols: 4,
+    defaultPortrait: 3,
+    defaultPortraitCols: 3,
+    extraPortraitCols: 4,
   },
   {
     key: 'normal',
@@ -42,6 +44,7 @@ export const TIERS = [
       'Simple, quick and budget-friendly videos. Ideal for fast promotions and smaller campaigns, delivered at an affordable price.',
     defaultLandscape: 0,
     defaultPortrait: 8,
-    portraitCols: 4,
+    defaultPortraitCols: 4,
+    extraPortraitCols: 3,
   },
 ]

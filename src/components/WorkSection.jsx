@@ -58,8 +58,14 @@ function TierSection({ tier, allVideos, isFirstTier, onSelectVideo }) {
     }
   }
 
-  const portraitGridClass =
-    tier.portraitCols === 3
+  const defaultCols = tier.defaultPortraitCols || tier.portraitCols || 4
+  const extraCols = tier.extraPortraitCols || tier.portraitCols || 4
+  const defaultPortraitGridClass =
+    defaultCols === 3
+      ? 'video-grid video-grid--portrait video-grid--portrait-3'
+      : 'video-grid video-grid--portrait'
+  const extraPortraitGridClass =
+    extraCols === 3
       ? 'video-grid video-grid--portrait video-grid--portrait-3'
       : 'video-grid video-grid--portrait'
 
@@ -131,7 +137,7 @@ function TierSection({ tier, allVideos, isFirstTier, onSelectVideo }) {
       )}
 
       {defaultPortrait.length > 0 && (
-        <div className={portraitGridClass}>
+        <div className={defaultPortraitGridClass}>
           {defaultPortrait.map((video, index) => (
             <YouTubeCard
               key={video.id}
@@ -139,7 +145,7 @@ function TierSection({ tier, allVideos, isFirstTier, onSelectVideo }) {
               orientation="portrait"
               crop={video.crop}
               zoom={video.zoom}
-              delay={(index % (tier.portraitCols || 4)) * 55}
+              delay={(index % defaultCols) * 55}
               onSelect={openVideo}
             />
           ))}
@@ -152,7 +158,7 @@ function TierSection({ tier, allVideos, isFirstTier, onSelectVideo }) {
           aria-hidden={!expanded}
         >
           <div className="work-more-inner">
-            <div className={portraitGridClass}>
+            <div className={extraPortraitGridClass}>
               {extraPortrait.map((video, index) => (
                 <YouTubeCard
                   key={video.id}
@@ -160,7 +166,7 @@ function TierSection({ tier, allVideos, isFirstTier, onSelectVideo }) {
                   orientation="portrait"
                   crop={video.crop}
                   zoom={video.zoom}
-                  delay={(index % (tier.portraitCols || 4)) * 55}
+                  delay={(index % extraCols) * 55}
                   forceVisible={expanded}
                   onSelect={openVideo}
                 />

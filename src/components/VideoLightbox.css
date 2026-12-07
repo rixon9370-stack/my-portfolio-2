@@ -31,8 +31,8 @@
   width: 100%;
   height: 100vh;
   height: 100dvh;
-  padding-top: max(16px, env(safe-area-inset-top, 0px));
-  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
   display: flex;
@@ -63,11 +63,12 @@
   }
 }
 
-/* Centered column using dynamic viewport height (dvh with vh fallback) and safe areas */
+/* Maximize frame within screen aspect ratio using dvh + safe-area insets for sharper streams */
 .lightbox-stage-col {
-  --avail-h: calc(100vh - 96px);
+  --avail-h: calc(100vh - 82px);
+  --yt-crop-t: 64px;
   max-width: calc(
-    100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
+    100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
   );
   display: flex;
   flex-direction: column;
@@ -82,20 +83,20 @@
 @supports (height: 100dvh) {
   .lightbox-stage-col {
     --avail-h: calc(
-      100dvh - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+      100dvh - 82px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
     );
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .lightbox-stage-col {
-    --avail-h: calc(100vh - 120px);
+    --avail-h: calc(100vh - 90px);
   }
 
   @supports (height: 100dvh) {
     .lightbox-stage-col {
       --avail-h: calc(
-        100dvh - 120px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+        100dvh - 90px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
       );
     }
   }
@@ -106,18 +107,36 @@
   transform: scale(0.96);
 }
 
+/* Remove transform containing blocks cleanly when fullscreen (Mode A or Mode B overlay) is active */
+.lightbox.is-fullscreen {
+  padding: 0;
+  touch-action: none;
+}
+
+.lightbox.is-fullscreen .lightbox-stage-col {
+  width: 100%;
+  max-width: none;
+  animation: none;
+  transform: none;
+  transition: none;
+}
+
+.lightbox.is-fullscreen .lightbox-player-wrap {
+  width: 100%;
+}
+
 .lightbox-stage-col--landscape {
-  width: min(94vw, calc(var(--avail-h) * 16 / 9));
+  width: min(96vw, calc(var(--avail-h) * 16 / 9));
 }
 
 @media (min-width: 1024px) {
   .lightbox-stage-col--landscape {
-    width: min(92vw, calc(100vw - 168px), calc(var(--avail-h) * 16 / 9));
+    width: min(94vw, calc(100vw - 144px), calc(var(--avail-h) * 16 / 9));
   }
 }
 
 .lightbox-stage-col--portrait {
-  width: min(92vw, calc(var(--avail-h) * 9 / 16));
+  width: min(94vw, calc(var(--avail-h) * 9 / 16));
 }
 
 /* Header row: 44px touch height, 10px gap below */
@@ -216,15 +235,156 @@
   position: relative;
   width: 100%;
   border-radius: var(--radius);
-  overflow: hidden;
-  -webkit-clip-path: inset(0 round var(--radius));
-  clip-path: inset(0 round var(--radius));
   background-color: #0a0a0a;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
   user-select: none;
   -webkit-user-select: none;
-  transform: translateZ(0);
+}
+
+.lightbox-frame.is-fullscreen-frame {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: #000000;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Dual-mode fullscreen shell (Mode A: requestFullscreen | Mode B: fill overlay) */
+.lightbox-fs-shell {
+  width: 100%;
+}
+
+.lightbox-fs-viewport {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.lightbox-fs-rotator {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.lightbox-fs-shell.is-fullscreen {
+  background-color: #000000;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding:
+    max(8px, env(safe-area-inset-top, 0px))
+    max(8px, env(safe-area-inset-right, 0px))
+    max(8px, env(safe-area-inset-bottom, 0px))
+    max(8px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.lightbox-fs-shell.is-fullscreen-fill {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  overscroll-behavior: contain;
+}
+
+.lightbox-fs-rotator.is-rotated-landscape {
+  transform: rotate(90deg);
+  transform-origin: center center;
+  flex-shrink: 0;
+}
+
+.lightbox-fs-exit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 25;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  background-color: rgba(10, 10, 10, 0.84);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition:
+    opacity 0.28s var(--ease-out),
+    background-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out);
+}
+
+.lightbox-fs-exit svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lightbox-fs-shell.is-hud-hidden .lightbox-fs-exit {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lightbox-fs-exit:hover {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: #0a0a0a;
+  }
+}
+
+.lightbox-rotate-hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  min-height: 44px;
+  max-width: calc(100% - 130px);
+  padding: 0 4px 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background-color: rgba(14, 14, 14, 0.9);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.lightbox-rotate-dismiss {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #d4d4d4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.lightbox-rotate-dismiss svg {
+  width: 16px;
+  height: 16px;
 }
 
 .lightbox-stage-col--landscape .lightbox-frame {
@@ -239,6 +399,14 @@
   position: relative;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
+}
+
+/* Clip only the oversized video stage + poster inside rounded frame without clipping popup menus */
+.lightbox-stage-clip {
+  position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   isolation: isolate;
   border-radius: inherit;
@@ -248,26 +416,15 @@
   transform: translateZ(0);
 }
 
-/* Oversized proportionally clipped iframe keeps YouTube header & bottom logo off-frame without dark gradient bars */
+/* Unzoomed iframe: exact container width (zero scaling/cropping), taller top+bottom by t so YouTube header & bottom logo stay inside letterbox bands outside overflow: hidden */
 .lightbox-player-mount {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate3d(-50%, -50%, 0);
-  width: auto;
-  min-width: calc(100% * var(--yt-scale, 1.38));
-  height: max(calc(100% * var(--yt-scale, 1.38)), calc(100% + 148px));
+  left: 0;
+  width: 100%;
+  top: calc(-1 * var(--yt-crop-t, 64px));
+  height: calc(100% + (2 * var(--yt-crop-t, 64px)));
   z-index: 1;
   pointer-events: none;
-}
-
-.lightbox-player-mount--landscape {
-  aspect-ratio: 16 / 9;
-}
-
-.lightbox-player-mount--portrait {
-  aspect-ratio: 9 / 16;
-  height: max(calc(100% * var(--yt-scale, 1.38)), calc(100% + 160px));
 }
 
 .lightbox-iframe {
@@ -308,6 +465,10 @@
   z-index: 5;
   cursor: pointer;
   touch-action: pan-x;
+}
+
+.lightbox-tap-overlay.is-hud-hidden {
+  cursor: none;
 }
 
 /* Centered loading spinner only (never a second play button) */
@@ -390,6 +551,17 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  opacity: 1;
+  transition: opacity 0.28s var(--ease-out);
+}
+
+.lightbox-controls.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lightbox-frame.is-fullscreen-frame .lightbox-controls {
+  padding-bottom: max(0px, env(safe-area-inset-bottom, 0px));
 }
 
 .lightbox-ctrl-play {
@@ -560,6 +732,191 @@
   transform: translate(-50%, -50%) scale(1);
 }
 
+/* Quality selector button, active badge & popover menu positioned above control bar */
+.lightbox-quality-wrap {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lightbox-ctrl-quality.is-open::before {
+  background-color: rgba(255, 255, 255, 0.26);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.lightbox-quality-dot {
+  position: absolute;
+  right: 2px;
+  top: 4px;
+  z-index: 2;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #0a0a0a;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+
+.lightbox-quality-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  min-width: 190px;
+  max-height: min(390px, 68dvh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+  border-radius: var(--radius);
+  background-color: rgba(14, 14, 14, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+  padding: 6px;
+}
+
+.lightbox-quality-menu::-webkit-scrollbar {
+  width: 5px;
+}
+
+.lightbox-quality-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lightbox-quality-menu::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+}
+
+/* On portrait phones/tablets watching inline landscape video, drop menu downward so it never overlaps header controls */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .lightbox:not(.is-fullscreen) .lightbox-stage-col--landscape .lightbox-quality-menu {
+    top: calc(100% + 10px);
+    bottom: auto;
+    max-height: min(360px, 44dvh);
+  }
+}
+
+/* On very short horizontal screens or rotated Mode B, lay options in a compact 2-column grid */
+.lightbox-fs-rotator.is-rotated-landscape .lightbox-quality-menu {
+  min-width: 248px;
+  max-height: 260px;
+}
+
+.lightbox-fs-rotator.is-rotated-landscape .lightbox-quality-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+@media (max-height: 520px) {
+  .lightbox-quality-menu {
+    min-width: 248px;
+    max-height: 58dvh;
+  }
+
+  .lightbox-quality-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+}
+
+.lightbox-quality-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b0b0b0;
+}
+
+.lightbox-quality-note {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #b0b0b0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lightbox-quality-actual {
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.lightbox-quality-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.lightbox-quality-option {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #e5e5e5;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+
+.lightbox-quality-option.is-active {
+  color: #ffffff;
+  font-weight: 600;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lightbox-quality-option:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+  }
+}
+
+.lightbox-quality-tick {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.lightbox-quality-tick svg {
+  width: 14px;
+  height: 14px;
+}
+
+.lightbox-quality-label {
+  flex: 1;
+}
+
+.lightbox-quality-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: #a3a3a3;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Opaque retry / error state with zero YouTube branding */
 .lightbox-error {
   position: relative;
@@ -619,11 +976,11 @@
 
 @media (max-width: 479px) {
   .lightbox-controls {
-    padding: 0 8px;
-    gap: 6px;
+    padding: 0 6px;
+    gap: 4px;
   }
 
-  .lightbox-time--total {
+  .lightbox-frame:not(.is-fullscreen-frame) .lightbox-time--total {
     display: none;
   }
 }
@@ -634,6 +991,8 @@
   .lightbox-frame,
   .lightbox-round-btn,
   .lightbox-unmute-pill,
+  .lightbox-controls,
+  .lightbox-fs-exit,
   .lightbox-spinner {
     animation: none;
     transition: none;

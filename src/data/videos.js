@@ -110,7 +110,7 @@ const RAW_VIDEOS = [
   { id: 'OPtid8QSvi8', tier: 'premium', orientation: 'landscape', crop: false },
   { id: 'hOiLGPXxrWc', tier: 'premium', orientation: 'landscape', crop: false },
 
-  // PREMIUM, portrait (9 portrait)
+  // PREMIUM, portrait (13 portrait)
   { id: 'qjjcvzCOiqA', tier: 'premium', orientation: 'portrait', crop: true },
   { id: '4rXP2ByKMMY', tier: 'premium', orientation: 'portrait', crop: false },
   { id: 'JpcPY1siw1U', tier: 'premium', orientation: 'portrait', crop: false },
@@ -120,6 +120,10 @@ const RAW_VIDEOS = [
   { id: 'm3DNoUom3gc', tier: 'premium', orientation: 'portrait', crop: true },
   { id: 'wL_kaVnF4Ro', tier: 'premium', orientation: 'portrait', crop: true },
   { id: 'e7JqRnef78U', tier: 'premium', orientation: 'portrait', crop: false },
+  { id: 'Npcdu4ncQX4', tier: 'premium', orientation: 'portrait', crop: false },
+  { id: 'AbJ6dxZE7kA', tier: 'premium', orientation: 'portrait', crop: false },
+  { id: 'JQs8_6fVAmk', tier: 'premium', orientation: 'portrait', crop: false },
+  { id: 'Pc__R_ybk9E', tier: 'premium', orientation: 'portrait', crop: false },
 
   // STANDARD, landscape (5 landscape)
   { id: 'MmA_llYvIl0', tier: 'standard', orientation: 'landscape', crop: false },
@@ -128,7 +132,7 @@ const RAW_VIDEOS = [
   { id: '5Txuu9pvRf4', tier: 'standard', orientation: 'landscape', crop: false },
   { id: '6iU2vUMGq5o', tier: 'standard', orientation: 'landscape', crop: false },
 
-  // STANDARD, portrait (8 portrait)
+  // STANDARD, portrait (11 portrait)
   { id: 'G3dilJgEeao', tier: 'standard', orientation: 'portrait', crop: false },
   { id: 'tWq8qc8AIqY', tier: 'standard', orientation: 'portrait', crop: false },
   { id: 'bXUb_rIlEdo', tier: 'standard', orientation: 'portrait', crop: false },
@@ -137,8 +141,11 @@ const RAW_VIDEOS = [
   { id: 'NvtiUDWpP7A', tier: 'standard', orientation: 'portrait', crop: false },
   { id: 'p6qy3B4ci08', tier: 'standard', orientation: 'portrait', crop: false },
   { id: 'Phy93DZdOxg', tier: 'standard', orientation: 'portrait', crop: true },
+  { id: 'X-wsmoi3cYU', tier: 'standard', orientation: 'portrait', crop: false },
+  { id: '2YODn9_NnTk', tier: 'standard', orientation: 'portrait', crop: false },
+  { id: 'lpplob-xLiI', tier: 'standard', orientation: 'portrait', crop: false },
 
-  // NORMAL, portrait (12 portrait; positions 1-7 exact order required)
+  // NORMAL, portrait (14 portrait; positions 1-7 exact order required)
   { id: 'FDs2X-lxVw4', tier: 'normal', orientation: 'portrait', crop: false },
   { id: 'PoS6v7zYmCU', tier: 'normal', orientation: 'portrait', crop: false },
   { id: 'z4LplSlcAUo', tier: 'normal', orientation: 'portrait', crop: false },
@@ -151,6 +158,8 @@ const RAW_VIDEOS = [
   { id: 'zOK9LlcBRYg', tier: 'normal', orientation: 'portrait', crop: false },
   { id: 'UpPjQT1w51o', tier: 'normal', orientation: 'portrait', crop: false },
   { id: 'mXY1YoueFxs', tier: 'normal', orientation: 'portrait', crop: false },
+  { id: 'PfmKugI_xqI', tier: 'normal', orientation: 'portrait', crop: false },
+  { id: 'LCQ0exK3Ivc', tier: 'normal', orientation: 'portrait', crop: false },
 ]
 
 export const VIDEOS = buildUniqueVideos(RAW_VIDEOS)
@@ -159,5 +168,4 @@ export const VIDEOS = buildUniqueVideos(RAW_VIDEOS)
 export const openAsLandscape = []
 
 // unassigned:
-// - JQs8_6fVAmk
 // - 17-1CKbtkOE
