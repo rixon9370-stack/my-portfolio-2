@@ -498,47 +498,6 @@
   animation: lightbox-spin 0.8s linear infinite;
 }
 
-/* Prominent accessible unmute prompt shown while video plays muted */
-.lightbox-unmute-pill {
-  position: absolute;
-  right: 12px;
-  bottom: 66px;
-  z-index: 9;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background-color: rgba(10, 10, 10, 0.88);
-  color: #ffffff;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition:
-    transform 0.3s var(--ease-out),
-    background-color 0.3s var(--ease-out),
-    color 0.3s var(--ease-out);
-}
-
-.lightbox-unmute-pill svg {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .lightbox-unmute-pill:hover {
-    transform: translateY(-1px);
-    background-color: #ffffff;
-    color: #0a0a0a;
-  }
-}
-
 /* Minimal monochrome studio controls docked at the bottom (>= 44x44px hit targets) */
 .lightbox-controls {
   position: absolute;
@@ -990,7 +949,6 @@
   .lightbox-stage-col,
   .lightbox-frame,
   .lightbox-round-btn,
-  .lightbox-unmute-pill,
   .lightbox-controls,
   .lightbox-fs-exit,
   .lightbox-spinner {

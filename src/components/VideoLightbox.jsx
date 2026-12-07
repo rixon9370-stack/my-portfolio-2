@@ -97,6 +97,20 @@ function buildQualityOptions(rawLevels) {
   return [{ id: 'auto', label: QUALITY_LABELS.auto }, ...ordered]
 }
 
+function unloadCaptionsModules(player) {
+  if (!player || typeof player.unloadModule !== 'function') return
+  try {
+    player.unloadModule('captions')
+  } catch {
+    // Captions module not loaded or unavailable
+  }
+  try {
+    player.unloadModule('cc')
+  } catch {
+    // CC module not loaded or unavailable
+  }
+}
+
 function formatTime(seconds) {
   const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
   const mins = Math.floor(safe / 60)
@@ -264,7 +278,10 @@ function LightboxStagePlayer({
   const lastStageTapAtRef = useRef(0)
   const lastMousePosRef = useRef({ x: -1, y: -1 })
   const pendingPlayRef = useRef(true)
-  const hasUserUnmutedRef = useRef(false)
+  const userMutedRef = useRef(false)
+  const cuedRetryCountRef = useRef(0)
+  const autoplayBlockedRetryUsedRef = useRef(false)
+  const autoplayBlockedRef = useRef(false)
   const desiredQualityRef = useRef(selectedQuality)
   const reloadFallbackUsedRef = useRef(false)
   const postReloadPauseRef = useRef(false)
@@ -286,7 +303,7 @@ function LightboxStagePlayer({
   const [isQualitySwitching, setIsQualitySwitching] = useState(false)
   const [hasStarted, setHasStarted] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [isMuted, setIsMuted] = useState(true)
+  const [isMuted, setIsMuted] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [bufferedRatio, setBufferedRatio] = useState(0)
@@ -419,10 +436,11 @@ function LightboxStagePlayer({
           }
 
           reloadFallbackUsedRef.current = true
+          cuedRetryCountRef.current = 0
           const resumeAt = Number(currentPlayer.getCurrentTime?.() || 0)
           const stateNow = currentPlayer.getPlayerState?.()
           const shouldKeepPlaying = stateNow !== 2
-          const keepMuted = Boolean(currentPlayer.isMuted?.())
+          const keepMuted = userMutedRef.current
           const keepVol = Number(currentPlayer.getVolume?.() ?? 100)
 
           postReloadPauseRef.current = !shouldKeepPlaying
@@ -832,10 +850,14 @@ function LightboxStagePlayer({
     let localPlayer = null
     let resizeObserver = null
     pendingPlayRef.current = true
-    hasUserUnmutedRef.current = false
+    userMutedRef.current = false
+    cuedRetryCountRef.current = 0
+    autoplayBlockedRetryUsedRef.current = false
+    autoplayBlockedRef.current = false
     reloadFallbackUsedRef.current = false
     postReloadPauseRef.current = false
     postReloadMuteRef.current = null
+    setIsMuted(false)
 
     const scheduleLoadTimeout = () => {
       if (loadTimeoutRef.current) window.clearTimeout(loadTimeoutRef.current)
@@ -900,7 +922,7 @@ function LightboxStagePlayer({
 
       const playerVars = {
         autoplay: 1,
-        mute: 1,
+        cc_load_policy: 0,
         controls: 0,
         modestbranding: 1,
         rel: 0,
@@ -927,15 +949,17 @@ function LightboxStagePlayer({
           onReady: (event) => {
             if (cancelled) return
             configureIframe(event.target)
+            unloadCaptionsModules(event.target)
             const d = Number(event.target.getDuration?.() || 0)
             if (Number.isFinite(d) && d > 0) setDuration(d)
 
-            if (!hasUserUnmutedRef.current) {
+            if (!userMutedRef.current) {
               try {
-                event.target.mute?.()
-                setIsMuted(true)
+                event.target.unMute?.()
+                event.target.setVolume?.(100)
+                setIsMuted(false)
               } catch {
-                // Ignore mute error
+                // Ignore unmute error
               }
             }
 
@@ -946,15 +970,46 @@ function LightboxStagePlayer({
             }
 
             if (pendingPlayRef.current) {
-              const readyState = event.target.getPlayerState?.()
-              if (readyState !== 1 && readyState !== 3) {
-                try {
-                  event.target.playVideo?.()
-                } catch {
-                  // Handled by autoplay/retry timer
+              try {
+                if (!userMutedRef.current) {
+                  event.target.unMute?.()
+                  event.target.setVolume?.(100)
                 }
+                event.target.playVideo?.()
+              } catch {
+                // Handled by autoplay/cued recovery
               }
             }
+          },
+          onApiChange: (event) => {
+            if (cancelled) return
+            unloadCaptionsModules(event.target)
+          },
+          onAutoplayBlocked: (event) => {
+            if (cancelled) return
+            if (!autoplayBlockedRetryUsedRef.current) {
+              autoplayBlockedRetryUsedRef.current = true
+              try {
+                if (!userMutedRef.current) {
+                  event.target.unMute?.()
+                  event.target.setVolume?.(100)
+                  setIsMuted(false)
+                }
+                unloadCaptionsModules(event.target)
+                event.target.playVideo?.()
+                return
+              } catch {
+                // Fall through to clean unmuted paused state
+              }
+            }
+            autoplayBlockedRef.current = true
+            pendingPlayRef.current = false
+            if (loadTimeoutRef.current) {
+              window.clearTimeout(loadTimeoutRef.current)
+              loadTimeoutRef.current = null
+            }
+            setIsLoading(false)
+            setIsPlaying(false)
           },
           onPlaybackQualityChange: (event) => {
             if (cancelled) return
@@ -968,6 +1023,10 @@ function LightboxStagePlayer({
             const state = event.data
 
             if (state === 1) {
+              cuedRetryCountRef.current = 0
+              autoplayBlockedRef.current = false
+              unloadCaptionsModules(event.target)
+
               if (loadTimeoutRef.current) {
                 window.clearTimeout(loadTimeoutRef.current)
                 loadTimeoutRef.current = null
@@ -977,17 +1036,31 @@ function LightboxStagePlayer({
                 const { keepMuted, keepVol } = postReloadMuteRef.current
                 postReloadMuteRef.current = null
                 try {
-                  if (keepMuted) {
+                  if (keepMuted && userMutedRef.current) {
                     event.target.mute?.()
                     setIsMuted(true)
                   } else {
-                    hasUserUnmutedRef.current = true
+                    userMutedRef.current = false
                     event.target.unMute?.()
-                    if (Number.isFinite(keepVol)) event.target.setVolume?.(keepVol)
+                    event.target.setVolume?.(
+                      Number.isFinite(keepVol) && keepVol > 0 ? keepVol : 100,
+                    )
                     setIsMuted(false)
                   }
                 } catch {
                   // Ignore
+                }
+              }
+
+              if (!userMutedRef.current) {
+                try {
+                  if (event.target.isMuted?.()) {
+                    event.target.unMute?.()
+                    event.target.setVolume?.(100)
+                  }
+                  setIsMuted(false)
+                } catch {
+                  // Ignore unmute sync error
                 }
               }
 
@@ -1057,11 +1130,22 @@ function LightboxStagePlayer({
                 setIsPlaying(false)
               }
             } else if (state === 5) {
-              if (pendingPlayRef.current) {
-                try {
-                  if (!hasUserUnmutedRef.current) event.target.mute?.()
-                  event.target.playVideo?.()
-                } catch {
+              unloadCaptionsModules(event.target)
+              if (pendingPlayRef.current && !autoplayBlockedRef.current) {
+                if (cuedRetryCountRef.current < 1) {
+                  cuedRetryCountRef.current += 1
+                  try {
+                    if (!userMutedRef.current) {
+                      event.target.unMute?.()
+                      event.target.setVolume?.(100)
+                      setIsMuted(false)
+                    }
+                    event.target.playVideo?.()
+                  } catch {
+                    setIsLoading(false)
+                  }
+                } else {
+                  pendingPlayRef.current = false
                   setIsLoading(false)
                 }
               } else {
@@ -1158,7 +1242,14 @@ function LightboxStagePlayer({
         }
 
         if (typeof player.isMuted === 'function') {
-          setIsMuted(Boolean(player.isMuted()))
+          const mutedNow = Boolean(player.isMuted())
+          if (mutedNow && !userMutedRef.current && state === 1) {
+            player.unMute?.()
+            player.setVolume?.(100)
+            setIsMuted(false)
+          } else {
+            setIsMuted(mutedNow)
+          }
         }
 
         const q = player.getPlaybackQuality?.()
@@ -1222,11 +1313,14 @@ function LightboxStagePlayer({
         setIsLoading(false)
       } else {
         pendingPlayRef.current = true
-        if (!hasUserUnmutedRef.current && player.isMuted?.() === false) {
-          // Leave existing unmute state if already unmuted
-        } else if (!hasUserUnmutedRef.current) {
-          player.mute?.()
+        autoplayBlockedRef.current = false
+        cuedRetryCountRef.current = 0
+        if (!userMutedRef.current) {
+          player.unMute?.()
+          player.setVolume?.(100)
+          setIsMuted(false)
         }
+        unloadCaptionsModules(player)
         player.playVideo?.()
         if (state === -1 || state === 5) {
           setIsLoading(true)
@@ -1238,30 +1332,17 @@ function LightboxStagePlayer({
     }
   }, [handleRetry, hasError, hasTimedOut, revealControlsAndResetTimer])
 
-  const handleUnmute = useCallback(() => {
-    const player = playerRef.current
-    hasUserUnmutedRef.current = true
-    if (!player) return
-    try {
-      player.unMute?.()
-      player.setVolume?.(100)
-      setIsMuted(false)
-      revealControlsAndResetTimer()
-    } catch {
-      // Ignore while initializing
-    }
-  }, [revealControlsAndResetTimer])
-
   const toggleMute = useCallback(() => {
     const player = playerRef.current
     if (!player) return
     try {
       if (player.isMuted?.()) {
-        hasUserUnmutedRef.current = true
+        userMutedRef.current = false
         player.unMute?.()
         player.setVolume?.(100)
         setIsMuted(false)
       } else {
+        userMutedRef.current = true
         player.mute?.()
         setIsMuted(true)
       }
@@ -1494,13 +1575,6 @@ function LightboxStagePlayer({
   const isPausedView = hasStarted && !isPlaying && !isLoading && !isQualitySwitching
   const showPosterCover = !hasStarted || isPausedView || isQualitySwitching
   const showRetryOverlay = hasError || hasTimedOut
-  const showUnmutePill =
-    hasStarted &&
-    isMuted &&
-    !isLoading &&
-    !isQualitySwitching &&
-    !showRetryOverlay &&
-    !qualityMenuOpen
 
   const hudHidden =
     isFullscreen &&
@@ -1667,18 +1741,6 @@ function LightboxStagePlayer({
                     >
                       <span className="lightbox-spinner" aria-hidden="true" />
                     </div>
-                  )}
-
-                  {showUnmutePill && (
-                    <button
-                      type="button"
-                      className="lightbox-unmute-pill"
-                      onClick={handleUnmute}
-                      aria-label="Tap for sound"
-                    >
-                      <IconVolume muted={true} />
-                      <span>Tap for sound</span>
-                    </button>
                   )}
                 </div>
 
@@ -2018,7 +2080,7 @@ export default function VideoLightbox({
     }
     if (
       event.target.closest(
-        '.lightbox-controls, .lightbox-quality-menu, .lightbox-unmute-pill, .lightbox-error, button',
+        '.lightbox-controls, .lightbox-quality-menu, .lightbox-error, button',
       )
     ) {
       touchStartRef.current = null
