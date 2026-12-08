@@ -51,10 +51,13 @@ export default function BrandsSection() {
     <section id="brands" className="brands-section">
       <div className="container">
         <Reveal className="brands-header">
-          <p className="section-label">TRUSTED BY</p>
+          <p className="section-label">OUR TEAM&apos;S EXPERIENCE</p>
           <h2 className="brands-heading">
-            Brands <span className="heading-muted">we&apos;ve worked with.</span>
+            Brands <span className="heading-muted">we&apos;ve created for.</span>
           </h2>
+          <p className="brands-note">
+            Work done by our team during previous roles.
+          </p>
         </Reveal>
 
         <div className="brands-grid">
