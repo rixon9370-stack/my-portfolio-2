@@ -57,10 +57,10 @@ export default function Hero() {
       <div className="container hero-inner">
         <h1 className="hero-title">
           <span className="hero-line-mask">
-            <span className="hero-line-inner hero-line-inner--1">AI VIDEO</span>
+            <span className="hero-line-inner hero-line-inner--1">ORANGE</span>
           </span>{' '}
           <span className="hero-line-mask">
-            <span className="hero-line-inner hero-line-inner--2">FOR BRANDS</span>
+            <span className="hero-line-inner hero-line-inner--2">AI STUDIO</span>
           </span>
         </h1>
 
