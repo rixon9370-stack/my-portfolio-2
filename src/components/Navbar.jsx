@@ -75,6 +75,14 @@ export default function Navbar() {
             <span className="navbar-toggle-bar" aria-hidden="true" />
           </button>
 
+          <a
+            href="#hero"
+            className="navbar-brand"
+            onClick={handleLinkClick}
+          >
+            Orange AI Studio
+          </a>
+
           <nav className="navbar-links" aria-label="Primary navigation">
             {NAV_LINKS.map((link) => (
               <a

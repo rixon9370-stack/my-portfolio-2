@@ -116,7 +116,7 @@ export default function ContactFooter() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <p className="footer-copy">
-            &copy; 2026 AI Videos Studio &mdash; Crafted in Kerala for global
+            &copy; 2026 Orange AI Studio &mdash; Crafted in Kerala for global
             brands.
           </p>
 
